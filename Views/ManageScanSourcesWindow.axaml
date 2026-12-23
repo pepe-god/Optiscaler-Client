@@ -158,6 +158,14 @@
                                                 </Grid>
                                             </Border>
 
+                                            <!-- itch.io (Windows, Linux and Flatpak) -->
+                                            <Border Name="GridItch" Classes="InteractiveOption" CornerRadius="6" Padding="8,4" Margin="-8,0">
+                                                <Grid ColumnDefinitions="*,Auto">
+                                                    <TextBlock Grid.Column="0" Text="itch.io" VerticalAlignment="Center" Foreground="{StaticResource BrTextPrimary}"/>
+                                                    <ToggleSwitch Grid.Column="1" Name="TglItch" OnContent="" OffContent="" IsChecked="True" Focusable="False"/>
+                                                </Grid>
+                                            </Border>
+
                                         </StackPanel>
                                     </Border>
                                 </StackPanel>
@@ -315,11 +323,13 @@
                                 BorderThickness="0,1,0,0"
                                 Padding="24,16">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
-                                <Button Content="{DynamicResource TxtCancel}"
+                                <Button Name="BtnCancel"
+                                        Content="{DynamicResource TxtCancel}"
                                         Classes="BtnSecondary"
                                         Padding="20,10"
                                         Click="BtnCancel_Click"/>
-                                <Button Content="{DynamicResource TxtSave}"
+                                <Button Name="BtnSave"
+                                        Content="{DynamicResource TxtSave}"
                                         Classes="BtnPrimary"
                                         Padding="20,10"
                                         Click="BtnSave_Click"/>

@@ -61,8 +61,9 @@ public static class PlatformServiceFactory
         var descriptors = ScannerRegistry.CreateDescriptors(isWindows);
         IReadOnlyList<IGameScanner> scanners = isWindows
             ? [new SteamScanner(), new HeroicScanner(), new EpicScanner(), new GogScanner(),
-               new XboxScanner(), new EaScanner(), new BattleNetScanner(), new UbisoftScanner()]
-            : [new SteamScanner(), new HeroicScanner(), new LutrisScanner()];
+               new XboxScanner(), new EaScanner(), new BattleNetScanner(), new UbisoftScanner(),
+               new ItchScanner()]
+            : [new SteamScanner(), new HeroicScanner(), new LutrisScanner(), new ItchScanner()];
         return new ScannerRegistry(descriptors, scanners);
     }
 

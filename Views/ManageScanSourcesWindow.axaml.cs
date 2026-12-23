@@ -104,6 +104,7 @@ namespace OptiscalerClient.Views
             var tglEA = this.FindControl<ToggleSwitch>("TglEA");
             var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
             var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
+            var tglItch = this.FindControl<ToggleSwitch>("TglItch");
 
             if (tglSteam != null) tglSteam.IsChecked = config.ScanSteam;
             if (tglHeroic != null) tglHeroic.IsChecked = config.ScanHeroic;
@@ -113,6 +114,7 @@ namespace OptiscalerClient.Views
             if (tglEA != null) tglEA.IsChecked = config.ScanEA;
             if (tglUbisoft != null) tglUbisoft.IsChecked = config.ScanUbisoft;
             if (tglLutris != null) tglLutris.IsChecked = config.ScanLutris;
+            if (tglItch != null) tglItch.IsChecked = config.ScanItch;
 
             SetFilterMode(config.UpscalerFilter);
 
@@ -278,6 +280,7 @@ namespace OptiscalerClient.Views
             var tglEA = this.FindControl<ToggleSwitch>("TglEA");
             var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
             var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
+            var tglItch = this.FindControl<ToggleSwitch>("TglItch");
 
             _componentService.Config.ScanSources.ScanSteam = tglSteam?.IsChecked ?? true;
             _componentService.Config.ScanSources.ScanHeroic = tglHeroic?.IsChecked ?? true;
@@ -287,6 +290,7 @@ namespace OptiscalerClient.Views
             _componentService.Config.ScanSources.ScanEA = tglEA?.IsChecked ?? true;
             _componentService.Config.ScanSources.ScanUbisoft = tglUbisoft?.IsChecked ?? true;
             _componentService.Config.ScanSources.ScanLutris = tglLutris?.IsChecked ?? true;
+            _componentService.Config.ScanSources.ScanItch = tglItch?.IsChecked ?? true;
             _componentService.Config.ScanSources.CustomFolders = _customFolders.ToList();
             _componentService.Config.ScanSources.UpscalerFilter = GetSelectedFilterMode();
 

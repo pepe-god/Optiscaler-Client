@@ -472,7 +472,7 @@ Cette version n'est pas disponible en téléchargement. Vérifiez votre connexio
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Bouton Installation rapide ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Installe rapidement OptiScaler avec des paramètres optimaux pour le jeu sélectionné.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Bouton Scanner 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Détecte automatiquement les jeux de Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net et Lutris (Linux uniquement). Sélectionnez les sources et les disques à analyser.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Détecte automatiquement les jeux de Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io et Lutris (Linux uniquement). Sélectionnez les sources et les disques à analyser.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Bouton Ajouter manuellement ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Ajouter manuellement des jeux non détectés automatiquement. Utile pour les jeux indépendants ou les installations personnalisées.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Installation en masse ⚡</x:String>

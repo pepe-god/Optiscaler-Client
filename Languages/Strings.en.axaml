@@ -505,7 +505,7 @@ This version is unavailable for download. Check your internet connection and try
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Quick Install Button ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Quickly install OptiScaler with optimal settings for the selected game.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Scan Button 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Automatically detects games from Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, and Lutris (Linux only). Here you can select which sources you want to scan and even which disks.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Automatically detects games from Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io, and Lutris (Linux only). Here you can select which sources you want to scan and even which disks.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Add Manual Button ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Allows you to manually add games that weren't automatically detected. Useful for standalone games or custom installations.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Bulk Install ⚡</x:String>

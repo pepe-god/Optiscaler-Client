@@ -62,6 +62,7 @@
     <Compile Include="../../Helpers/PureIniTemplateMergeHelper.cs" Link="Helpers/PureIniTemplateMergeHelper.cs" />
     <Compile Include="../../Helpers/ScanAnalysisCacheEntry.cs" Link="Helpers/ScanAnalysisCacheEntry.cs" />
     <Compile Include="../../Helpers/ScanGameListHelper.cs" Link="Helpers/ScanGameListHelper.cs" />
+    <Compile Include="../../Helpers/ItchReceiptHelper.cs" Link="Helpers/ItchReceiptHelper.cs" />
   </ItemGroup>
 
   <!-- Copy the translations next to the test assembly so key parity can be verified on any OS. -->

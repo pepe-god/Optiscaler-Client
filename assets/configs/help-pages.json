@@ -205,7 +205,7 @@
             {
               "label": "Scan Button 🔍",
               "labelKey": "TxtHelpMWScanLabel",
-              "text": "Automatically detects games from Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, and Lutris (Linux only). Here you can select which sources you want to scan and even which disks.",
+              "text": "Automatically detects games from Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io, and Lutris (Linux only). Here you can select which sources you want to scan and even which disks.",
               "textKey": "TxtHelpMWScanText"
             },
             {

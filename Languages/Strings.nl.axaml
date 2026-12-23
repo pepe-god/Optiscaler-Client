@@ -472,7 +472,7 @@ Deze versie is niet beschikbaar om te downloaden. Controleer uw internetverbindi
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Knop Snelinstallatie ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Installeert OptiScaler snel met optimale instellingen voor de geselecteerde game.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Knop Scannen 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Detecteert automatisch games van Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net en Lutris (alleen Linux). Selecteer te scannen bronnen en schijven.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Detecteert automatisch games van Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io en Lutris (alleen Linux). Selecteer te scannen bronnen en schijven.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Knop Handmatig toevoegen ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Voeg handmatig games toe die niet automatisch zijn gedetecteerd. Handig voor standalone games of aangepaste installaties.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Bulkinstallatie ⚡</x:String>

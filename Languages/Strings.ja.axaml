@@ -478,7 +478,7 @@
     <x:String x:Key="TxtHelpMWQuickInstallLabel">クイックインストールボタン ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">選択したゲームに最適な設定でOptiScalerをすばやくインストールします。</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">スキャンボタン 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Steam、Heroic、Epic Games、GOG、EA、Ubisoft、Xbox、Battle.net、Lutris（Linuxのみ）からゲームを自動検出します。スキャンするソースやディスクを選択できます。</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Steam、Heroic、Epic Games、GOG、EA、Ubisoft、Xbox、Battle.net、itch.io、Lutris（Linuxのみ）からゲームを自動検出します。スキャンするソースやディスクを選択できます。</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">手動追加ボタン ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">自動検出されなかったゲームを手動で追加できます。スタンドアロンゲームやカスタムインストールに便利です。</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">一括インストール ⚡</x:String>

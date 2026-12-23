@@ -34,7 +34,7 @@
 
 ### Game Discovery
 
-- **Multi-Platform Auto-Scanner** — Scans **Steam, Epic Games, GOG, EA, Ubisoft, Battle.net, Heroic, and Xbox/Microsoft Store** libraries in parallel. On Linux, only **Steam** and **Heroic** (Epic Games, GOG) are scanned automatically.
+- **Multi-Platform Auto-Scanner** — Scans **Steam, Epic Games, GOG, EA, Ubisoft, Battle.net, Heroic, itch.io, and Xbox/Microsoft Store** libraries in parallel. On Linux, **Steam**, **Heroic** (Epic Games, GOG), **Lutris**, and **itch.io** are scanned automatically.
 - **Custom Folder Scanning** — Add any folder as a scan source for DRM-free or standalone games.
 - **Manual Game Addition** — Add games by selecting the executable directly.
 - **Drive Root Filtering** — Limit scanning to specific drives.
@@ -178,7 +178,7 @@ Full interface translation in **15 languages**:
 ### Notes
 
 - The app is self-contained, so no external .NET runtime installation is required.
-- On Linux, automatic scanner sources are focused on Steam and Heroic libraries.
+- On Linux, automatic scanner sources cover Steam, Heroic, Lutris and itch.io libraries.
 - Manual add/install flows currently target executable files (`.exe`) for game selection.
 - **Arch Linux (AUR):** Available as [`optiscaler-client-bin`](https://aur.archlinux.org/packages/optiscaler-client-bin), maintained by the community (`yay -S optiscaler-client-bin`). See [`packaging/aur/README.md`](packaging/aur/README.md) for details.
 

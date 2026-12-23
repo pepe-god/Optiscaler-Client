@@ -1,0 +1,171 @@
+// OptiScaler Client - A frontend for managing OptiScaler installations
+// Copyright (C) 2026 Agustín Montaña (Agustinm28)
+//
+// This program is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// This program is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with this program. If not, see <https://www.gnu.org/licenses/>.
+
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.IO.Compression;
+using System.Linq;
+using System.Text.Json;
+
+namespace OptiscalerClient.Helpers;
+
+/// <summary>
+/// Parses the metadata the itch.io app leaves in each installed game folder. Current installs
+/// write a gzip-compressed <c>.itch/receipt.json.gz</c> whose "game" object carries the title and
+/// id; older installs only have a plain <c>.itch/receipt.json</c> with the game id under "cave".
+/// The app's own install-location list also lives in a legacy <c>preferences.json</c> map, which
+/// this helper reads for users who added locations before the switch to butler's database.
+/// Kept BCL-only so the linked-source test project can cover the parsers.
+/// </summary>
+public static class ItchReceiptHelper
+{
+    public const string MetadataFolderName = ".itch";
+    public const string ReceiptFileName = "receipt.json.gz";
+    public const string LegacyReceiptFileName = "receipt.json";
+    public const string PreferencesFileName = "preferences.json";
+
+    public sealed record ReceiptInfo(string? Title, string? GameId);
+
+    /// <summary>Reads the current gzip receipt. Returns null for malformed or unrelated data.</summary>
+    public static ReceiptInfo? ParseNewReceipt(Stream gzipStream)
+    {
+        try
+        {
+            using var gzip = new GZipStream(gzipStream, CompressionMode.Decompress, leaveOpen: true);
+            using var document = JsonDocument.Parse(gzip);
+            if (!document.RootElement.TryGetProperty("game", out var game) ||
+                game.ValueKind != JsonValueKind.Object)
+                return null;
+
+            return ReadGameInfo(game, "id");
+        }
+        catch (Exception)
+        {
+            // A corrupt receipt must not hide the other games in the same install location.
+            return null;
+        }
+    }
+
+    /// <summary>Reads the legacy plain receipt. It only carries the game id, never the title.</summary>
+    public static ReceiptInfo? ParseLegacyReceipt(string json)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(json);
+            if (!document.RootElement.TryGetProperty("cave", out var cave) ||
+                cave.ValueKind != JsonValueKind.Object)
+                return null;
+
+            return ReadGameInfo(cave, "gameId");
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    private static ReceiptInfo? ReadGameInfo(JsonElement element, string idProperty)
+    {
+        var title = element.TryGetProperty("title", out var titleElement) &&
+                    titleElement.ValueKind == JsonValueKind.String
+            ? titleElement.GetString()
+            : null;
+        var gameId = element.TryGetProperty(idProperty, out var idElement)
+            ? ReadId(idElement)
+            : null;
+
+        return string.IsNullOrWhiteSpace(title) && string.IsNullOrWhiteSpace(gameId)
+            ? null
+            : new ReceiptInfo(title, gameId);
+    }
+
+    private static string? ReadId(JsonElement element) => element.ValueKind switch
+    {
+        JsonValueKind.Number => element.GetRawText(),
+        JsonValueKind.String => element.GetString(),
+        _ => null
+    };
+
+    /// <summary>
+    /// Extracts install-location paths from the itch app's preferences.json. The map has changed
+    /// shape over time (id -> { id, path } today, raw strings in older builds), so both are accepted.
+    /// </summary>
+    public static IReadOnlyList<string> ParseInstallLocations(string preferencesJson)
+    {
+        var result = new List<string>();
+        try
+        {
+            using var document = JsonDocument.Parse(preferencesJson);
+            if (!document.RootElement.TryGetProperty("installLocations", out var locations))
+                return result;
+
+            if (locations.ValueKind == JsonValueKind.Object)
+            {
+                foreach (var entry in locations.EnumerateObject())
+                    AddLocation(entry.Value, result);
+            }
+            else if (locations.ValueKind == JsonValueKind.Array)
+            {
+                foreach (var entry in locations.EnumerateArray())
+                    AddLocation(entry, result);
+            }
+        }
+        catch (JsonException)
+        {
+            // Malformed preferences must not hide the default install location.
+        }
+
+        return result;
+    }
+
+    private static void AddLocation(JsonElement entry, List<string> result)
+    {
+        if (entry.ValueKind == JsonValueKind.String)
+        {
+            AddIfNotEmpty(entry.GetString(), result);
+            return;
+        }
+
+        if (entry.ValueKind == JsonValueKind.Object &&
+            entry.TryGetProperty("path", out var pathElement) &&
+            pathElement.ValueKind == JsonValueKind.String)
+        {
+            AddIfNotEmpty(pathElement.GetString(), result);
+        }
+    }
+
+    private static void AddIfNotEmpty(string? path, List<string> result)
+    {
+        if (!string.IsNullOrWhiteSpace(path))
+            result.Add(path);
+    }
+
+    /// <summary>
+    /// Folder names are usually the game's URL slug ("overland", "my_game-2"), and the app only
+    /// falls back to them when a receipt has no title. Turn them into something human-readable.
+    /// </summary>
+    public static string DeriveNameFromFolder(string folderName)
+    {
+        var trimmed = folderName.Trim();
+        if (trimmed.Length == 0)
+            return folderName;
+
+        var words = trimmed.Split(['-', '_'], StringSplitOptions.RemoveEmptyEntries);
+        var name = string.Join(" ", words.Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
+        return string.IsNullOrWhiteSpace(name) ? trimmed : name;
+    }
+}

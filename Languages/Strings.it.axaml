@@ -472,7 +472,7 @@ Questa versione non è disponibile per il download. Controlla la tua connessione
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Pulsante Installazione rapida ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Installa rapidamente OptiScaler con impostazioni ottimali per il gioco selezionato.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Pulsante Scansione 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Rileva automaticamente i giochi da Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net e Lutris (solo Linux). Scegli le fonti e i dischi da scansionare.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Rileva automaticamente i giochi da Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io e Lutris (solo Linux). Scegli le fonti e i dischi da scansionare.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Pulsante Aggiungi manuale ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Permette di aggiungere manualmente giochi non rilevati automaticamente. Utile per giochi standalone o installazioni personalizzate.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Installazione collettiva ⚡</x:String>

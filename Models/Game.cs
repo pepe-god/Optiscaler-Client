@@ -34,7 +34,8 @@ public enum GamePlatform
     Ubisoft = 6,
     Lutris = 7,
     Manual = 8,
-    Custom = 9
+    Custom = 9,
+    Itch = 10
 }
 
 public class Game

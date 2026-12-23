@@ -471,7 +471,7 @@ Bu sürüm indirilemez. İnternet bağlantınızı kontrol edip daha sonra tekra
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Hızlı Kurulum Düğmesi ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Seçilen oyun için optimal ayarlarla OptiScaler'ı hızlıca yükler.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Tara Düğmesi 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net ve Lutris'ten (yalnızca Linux) oyunları otomatik olarak algılar. Taranacak kaynakları ve diskleri seçebilirsiniz.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io ve Lutris'ten (yalnızca Linux) oyunları otomatik olarak algılar. Taranacak kaynakları ve diskleri seçebilirsiniz.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Manuel Ekle Düğmesi ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Otomatik olarak algılanmayan oyunları manuel olarak eklemenize olanak tanır. Bağımsız oyunlar veya özel kurulumlar için kullanışlıdır.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Toplu Kurulum ⚡</x:String>

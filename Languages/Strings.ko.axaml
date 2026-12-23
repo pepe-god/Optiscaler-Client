@@ -472,7 +472,7 @@
     <x:String x:Key="TxtHelpMWQuickInstallLabel">빠른 설치 버튼 ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">선택한 게임에 최적의 설정으로 OptiScaler를 빠르게 설치합니다.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">검색 버튼 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, Lutris(Linux 전용)에서 게임을 자동으로 감지합니다. 스캔할 소스와 디스크를 선택할 수 있습니다.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io, Lutris(Linux 전용)에서 게임을 자동으로 감지합니다. 스캔할 소스와 디스크를 선택할 수 있습니다.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">수동 추가 버튼 ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">자동으로 감지되지 않은 게임을 수동으로 추가할 수 있습니다. 독립 실행형 게임이나 사용자 정의 설치에 유용합니다.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">일괄 설치 ⚡</x:String>

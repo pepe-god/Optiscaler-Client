@@ -129,6 +129,7 @@ namespace OptiscalerClient.Views
             var tglEA = this.FindControl<ToggleSwitch>("TglEA");
             var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
             var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
+            var tglItch = this.FindControl<ToggleSwitch>("TglItch");
 
             if (tglSteam != null) tglSteam.IsChecked = config.ScanSteam;
             if (tglHeroic != null) tglHeroic.IsChecked = config.ScanHeroic;
@@ -138,6 +139,7 @@ namespace OptiscalerClient.Views
             if (tglEA != null) tglEA.IsChecked = config.ScanEA;
             if (tglUbisoft != null) tglUbisoft.IsChecked = config.ScanUbisoft;
             if (tglLutris != null) tglLutris.IsChecked = config.ScanLutris;
+            if (tglItch != null) tglItch.IsChecked = config.ScanItch;
 
             var isWindows = _platform.IsWindows();
             var gridEpic = this.FindControl<Border>("GridEpic");
@@ -486,6 +488,7 @@ namespace OptiscalerClient.Views
             var tglEA = this.FindControl<ToggleSwitch>("TglEA");
             var tglUbisoft = this.FindControl<ToggleSwitch>("TglUbisoft");
             var tglLutris = this.FindControl<ToggleSwitch>("TglLutris");
+            var tglItch = this.FindControl<ToggleSwitch>("TglItch");
 
             var sources = new ScanSourcesConfig
             {
@@ -497,6 +500,7 @@ namespace OptiscalerClient.Views
                 ScanEA = tglEA?.IsChecked ?? true,
                 ScanUbisoft = tglUbisoft?.IsChecked ?? true,
                 ScanLutris = tglLutris?.IsChecked ?? true,
+                ScanItch = tglItch?.IsChecked ?? true,
                 CustomFolders = _customFolders.ToList()
             };
 

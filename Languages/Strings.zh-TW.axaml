@@ -479,7 +479,7 @@
     <x:String x:Key="TxtHelpMWQuickInstallLabel">快速安裝按鈕 ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">以最優設定為選定遊戲快速安裝 OptiScaler。</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">掃描按鈕 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">自動偵測 Steam、Heroic、Epic Games、GOG、EA、Ubisoft、Xbox、Battle.net 和 Lutris（僅限 Linux）中的遊戲。可選擇掃描的來源和磁碟。</x:String>
+    <x:String x:Key="TxtHelpMWScanText">自動偵測 Steam、Heroic、Epic Games、GOG、EA、Ubisoft、Xbox、Battle.net、itch.io 和 Lutris（僅限 Linux）中的遊戲。可選擇掃描的來源和磁碟。</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">手動新增按鈕 ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">允許手動新增未被自動偵測到的遊戲，適用於獨立遊戲或自訂安裝。</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">批次安裝 ⚡</x:String>

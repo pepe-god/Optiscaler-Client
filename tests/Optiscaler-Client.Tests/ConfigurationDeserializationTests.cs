@@ -66,6 +66,7 @@ public sealed class ConfigurationDeserializationTests
         Assert.NotNull(empty);
         Assert.Equal("en", empty!.Language);
         Assert.True(empty.ScanSources.ScanSteam);
+        Assert.True(empty.ScanSources.ScanItch);
         Assert.Equal(720, empty.WindowHeight);
         Assert.True(double.IsNaN(empty.WindowLeft));
         Assert.NotNull(empty.Network);

@@ -306,6 +306,13 @@
                                                 <ToggleSwitch Grid.Column="1" Name="TglLutris" OnContent="" OffContent="" IsChecked="True" Focusable="False"/>
                                             </Grid>
                                         </Border>
+                                        <!-- itch.io (Windows, Linux and Flatpak) -->
+                                        <Border Name="GridItch" Classes="InteractiveOption" CornerRadius="6" Padding="8,4" Margin="-8,0">
+                                            <Grid ColumnDefinitions="*,Auto">
+                                                <TextBlock Grid.Column="0" Text="itch.io" VerticalAlignment="Center" Foreground="{StaticResource BrTextPrimary}"/>
+                                                <ToggleSwitch Grid.Column="1" Name="TglItch" OnContent="" OffContent="" IsChecked="True" Focusable="False"/>
+                                            </Grid>
+                                        </Border>
                                     </StackPanel>
                                 </Border>
 

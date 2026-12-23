@@ -505,7 +505,7 @@
     <x:String x:Key="TxtHelpMWQuickInstallLabel">Кнопка «Швидке встановлення» ✦</x:String>
     <x:String x:Key="TxtHelpMWQuickInstallText">Швидко встановити OptiScaler з оптимальними налаштуваннями для обраної гри.</x:String>
     <x:String x:Key="TxtHelpMWScanLabel">Кнопка «Сканувати» 🔍</x:String>
-    <x:String x:Key="TxtHelpMWScanText">Автоматично виявляє ігри зі Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net і Lutris (лише Linux). Тут можна обрати, які джерела сканувати і навіть які диски.</x:String>
+    <x:String x:Key="TxtHelpMWScanText">Автоматично виявляє ігри зі Steam, Heroic, Epic Games, GOG, EA, Ubisoft, Xbox, Battle.net, itch.io і Lutris (лише Linux). Тут можна обрати, які джерела сканувати і навіть які диски.</x:String>
     <x:String x:Key="TxtHelpMWAddManualLabel">Кнопка «Додати вручну» ➕</x:String>
     <x:String x:Key="TxtHelpMWAddManualText">Дозволяє вручну додати ігри, які не було виявлено автоматично. Корисно для окремих ігор або користувацьких встановлень.</x:String>
     <x:String x:Key="TxtHelpMWBulkLabel">Масове встановлення ⚡</x:String>
