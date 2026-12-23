@@ -801,11 +801,13 @@
                                 BorderThickness="0,1,0,0"
                                 Padding="24,16">
                             <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="12">
-                                <Button Content="{DynamicResource TxtCancel}"
+                                <Button Name="BtnCancel"
+                                        Content="{DynamicResource TxtCancel}"
                                         Classes="BtnSecondary"
                                         Padding="20,10"
                                         Click="BtnCancel_Click"/>
-                                <Button Content="{DynamicResource TxtSave}"
+                                <Button Name="BtnSave"
+                                        Content="{DynamicResource TxtSave}"
                                         Classes="BtnPrimary"
                                         Padding="20,10"
                                         Click="BtnSave_Click"/>
