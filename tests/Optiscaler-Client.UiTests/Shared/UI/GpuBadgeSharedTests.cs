@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using FluentAssertions;
 using OptiscalerClient.Services;
@@ -21,12 +20,13 @@ namespace OptiscalerClient.Tests.Shared.UI;
 /// </summary>
 public class GpuBadgeSharedTests
 {
-    // ── Known fallback strings that must NOT appear when a GPU is detected ─────────────
-    private static readonly string[] KnownFallbacks =
+    // Resolved from the current language at assertion time so these tests stay meaningful when
+    // the machine has a saved non-English UI language.
+    private static string[] KnownFallbackTexts() =>
     [
-        "Detecting GPU",   // TxtDefaultGpu (loading state)
-        "No GPU detected", // TxtNoGpu
-        "GPU detection failed", // TxtGpuFail
+        GpuBadgeTestHelper.ResourceText("TxtDefaultGpu", "Detecting GPU…"),
+        GpuBadgeTestHelper.ResourceText("TxtNoGpu", "⚠️ No GPU detected"),
+        GpuBadgeTestHelper.ResourceText("TxtGpuFail", "⚠️ GPU detection failed"),
     ];
 
     /// <summary>
@@ -54,28 +54,14 @@ public class GpuBadgeSharedTests
         window.Show();
 
         // Wait for LoadGpuInfoAsync + Dispatcher.UIThread.Post to complete
-        var badge = await WaitForGpuBadgeAsync(window);
+        var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
 
         // Assert
         badge.Should().NotBeNull("the TxtGpuInfo control must exist in MainWindow");
         badge!.Text.Should().Contain(gpuName,
             because: "when a GPU is detected, its name must appear in the badge");
-        badge.Text.Should().NotContainAny(KnownFallbacks,
+        badge.Text.Should().NotContainAny(KnownFallbackTexts(),
             because: "fallback strings must not be shown when a GPU was successfully detected");
-    }
-
-    private static async Task<TextBlock?> WaitForGpuBadgeAsync(MainWindow window)
-    {
-        var deadline = Environment.TickCount64 + 3000;
-        TextBlock? badge = null;
-        while (Environment.TickCount64 < deadline)
-        {
-            badge = window.FindControl<TextBlock>("TxtGpuInfo");
-            if (badge?.Text is { Length: > 0 } text && !text.Contains("Detecting", StringComparison.OrdinalIgnoreCase))
-                return badge;
-            await Task.Delay(50);
-        }
-        return badge;
     }
 
     /// <summary>
@@ -97,7 +83,9 @@ public class GpuBadgeSharedTests
         var window = new MainWindow(fakeService);
         window.Show();
 
-        var badge = await WaitForGpuBadgeAsync(window);
+        var badge = await GpuBadgeTestHelper.WaitForGpuBadgeAsync(window, text =>
+            text.Equals(GpuBadgeTestHelper.ResourceText("TxtNoGpu", "⚠️ No GPU detected"), StringComparison.Ordinal) ||
+            text.Equals(GpuBadgeTestHelper.ResourceText("TxtGpuFail", "⚠️ GPU detection failed"), StringComparison.Ordinal));
 
         // Assert
         badge.Should().NotBeNull();

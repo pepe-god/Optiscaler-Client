@@ -1,4 +1,3 @@
-using Avalonia.Controls;
 using Avalonia.Headless.XUnit;
 using FluentAssertions;
 using OptiscalerClient.Services;
@@ -44,27 +43,13 @@ public class GpuBadgeWindowsTests
         // Act
         var window = new MainWindow(fakeService);
         window.Show();
-        var badge = await WaitForGpuBadgeAsync(window);
+        var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
 
         // Assert
         badge.Should().NotBeNull();
         badge!.Text.Should().StartWith("🟢",
             because: "NVIDIA GPUs use the green circle icon on the badge");
         badge.Text.Should().Contain(gpuName);
-    }
-
-    private static async Task<TextBlock?> WaitForGpuBadgeAsync(MainWindow window)
-    {
-        var deadline = Environment.TickCount64 + 3000;
-        TextBlock? badge = null;
-        while (Environment.TickCount64 < deadline)
-        {
-            badge = window.FindControl<TextBlock>("TxtGpuInfo");
-            if (badge?.Text is { Length: > 0 } text && !text.Contains("Detecting", StringComparison.OrdinalIgnoreCase))
-                return badge;
-            await Task.Delay(50);
-        }
-        return badge;
     }
 
     /// <summary>
@@ -91,7 +76,7 @@ public class GpuBadgeWindowsTests
         // Act
         var window = new MainWindow(fakeService);
         window.Show();
-        var badge = await WaitForGpuBadgeAsync(window);
+        var badge = await GpuBadgeTestHelper.WaitForGpuNameAsync(window, gpuName);
 
         // Assert
         badge.Should().NotBeNull();
