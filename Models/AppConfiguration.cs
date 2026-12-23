@@ -79,10 +79,6 @@ namespace OptiscalerClient.Models
         public bool ScanEA { get; set; } = true;
         public bool ScanUbisoft { get; set; } = true;
         public bool ScanLutris { get; set; } = true;
-        /// <summary>Battle.net has no install manifest we can enumerate cheaply, so its registry
-        /// scan stays enabled by default — matching the unconditional scan this setting replaces.
-        /// GameScannerService is the consumer; the flag only gates its Battle.net task.</summary>
-        public bool ScanBattleNet { get; set; } = true;
         public List<string> CustomFolders { get; set; } = new();
         public UpscalerFilterMode UpscalerFilter { get; set; } = UpscalerFilterMode.ShowAll;
     }
