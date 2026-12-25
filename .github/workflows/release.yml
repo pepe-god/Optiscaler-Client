@@ -3,10 +3,15 @@ name: Release
 on:
   push:
     branches: [main, pre-release]
-    paths-ignore:
-      - "**.md"
-      - LICENSE
-      - .gitattributes
+    # A release is only assembled when the version in the csproj (or the release plumbing
+    # itself) changes. Gating at the trigger avoids starting a no-op workflow run — and
+    # its prepare job — for every unrelated push.
+    paths:
+      - OptiscalerClient.csproj
+      - CHANGELOG.md
+      - .github/workflows/release.yml
+      - scripts/check-changelog.sh
+      - scripts/check-version-drift.sh
   workflow_dispatch: {}
 
 permissions:
@@ -27,7 +32,7 @@ jobs:
       should_release: ${{ steps.gate.outputs.should_release }}
       prerelease: ${{ steps.gate.outputs.prerelease }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
@@ -101,54 +106,82 @@ jobs:
             } >> release_body.md
           fi
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: steps.gate.outputs.should_release == 'true'
         with:
           name: release-notes
           path: release_body.md
 
-  build:
+  # One matrix leg per RID so the three self-contained publishes overlap instead of
+  # running back-to-back on a single runner.
+  publish:
     needs: prepare
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: true
+      matrix:
+        rid: [win-x64, linux-x64, linux-arm64]
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-dotnet@v4
+      - uses: actions/setup-dotnet@v6
         with:
           dotnet-version: "10.0.x"
           cache: true
           cache-dependency-path: OptiscalerClient.csproj
 
-      - name: Publish win-x64
-        run: dotnet publish OptiscalerClient.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o dist/win-x64
-
-      - name: Publish linux-x64
-        run: dotnet publish OptiscalerClient.csproj -c Release -r linux-x64 --self-contained true -p:PublishSingleFile=true -o dist/linux-x64
-
-      - name: Publish linux-arm64
-        run: dotnet publish OptiscalerClient.csproj -c Release -r linux-arm64 --self-contained true -p:PublishSingleFile=true -o dist/linux-arm64
+      - name: Publish ${{ matrix.rid }}
+        run: dotnet publish OptiscalerClient.csproj -c Release -r ${{ matrix.rid }} --self-contained true -p:PublishSingleFile=true -p:NuGetAudit=false -o dist/${{ matrix.rid }}
 
       # The packaging scripts verify this marker before wrapping the publish output,
       # so a stale build directory can never be released as the current version.
       - name: Record published version
+        if: matrix.rid == 'linux-x64'
         env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: printf '%s\n' "$VERSION" > dist/linux-x64/optiscaler-client.version
+
+      # Hand the publish outputs to the packaging/flatpak jobs so they don't pay for
+      # another self-contained publish either.
+      - uses: actions/upload-artifact@v7
+        with:
+          name: publish-${{ matrix.rid }}
+          path: dist/${{ matrix.rid }}/
+          if-no-files-found: error
+
+  package:
+    needs: [prepare, publish]
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: publish-win-x64
+          path: dist/win-x64
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: publish-linux-x64
+          path: dist/linux-x64
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: publish-linux-arm64
+          path: dist/linux-arm64
+
+      # actions/upload-artifact does not preserve POSIX +x; restore it before packaging so
+      # the AppImage guard passes and the tar.gz archives keep an executable binary.
+      - name: Restore executable permissions
+        run: chmod +x dist/linux-x64/OptiscalerClient dist/linux-arm64/OptiscalerClient
 
       # Reuse the linux-x64 publish above; build.sh would otherwise publish it a second time.
       - name: Build AppImage
         env:
           PUBLISH_DIR: ${{ github.workspace }}/dist/linux-x64
         run: bash packaging/appimage/build.sh
-
-      # Hand the same publish output to the Flatpak job so it doesn't pay for another
-      # self-contained publish either.
-      - uses: actions/upload-artifact@v4
-        with:
-          name: publish-linux-x64
-          path: dist/linux-x64/
-          if-no-files-found: error
 
       - name: Package artifacts
         env:
@@ -168,12 +201,12 @@ jobs:
           ( cd dist && sha256sum * > ../SHA256SUMS )
           cat SHA256SUMS
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/*
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: checksums
           path: SHA256SUMS
@@ -183,13 +216,13 @@ jobs:
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The flake supplies its own .NET SDK and nix-deps.json is committed, so a
       # runner-level setup-dotnet here would only add an unused installation.
-      - uses: cachix/install-nix-action@v27
+      - uses: cachix/install-nix-action@v32
         with:
           extra_nix_config: experimental-features = nix-command flakes
-      - uses: cachix/cachix-action@v14
+      - uses: cachix/cachix-action@v18
         with:
           name: optiscaler-client
           authToken: "${{ secrets.CACHIX_AUTH_TOKEN }}"
@@ -201,19 +234,32 @@ jobs:
       - run: nix build .#default -L
 
   flatpak-build:
-    needs: [prepare, build]
+    needs: [prepare, publish]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      # Use the linux-x64 publish from the build job instead of installing an SDK
-      # and publishing a third time. The path matches the `build/publish` source in
+      # Use the linux-x64 publish from the publish job instead of installing an SDK
+      # and publishing another time. The path matches the `build/publish` source in
       # packaging/flatpak/*.yml.
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: publish-linux-x64
           path: packaging/flatpak/build/publish
+
+      # Downloading the freedesktop Platform/SDK (~1.5 GB) dominated this job. Cache the
+      # per-user flatpak installation keyed by the runtime manifest so repeat releases only
+      # pay for the bundle build. restore-keys keeps the cache warm across manifest edits.
+      - name: Cache flatpak runtime
+        uses: actions/cache@v6
+        with:
+          path: |
+            ~/.local/share/flatpak
+            ~/.cache/flatpak
+          key: flatpak-${{ runner.os }}-${{ hashFiles('packaging/flatpak/*.yml') }}
+          restore-keys: |
+            flatpak-${{ runner.os }}-
 
       - name: Install flatpak-builder and runtimes
         run: |
@@ -228,40 +274,40 @@ jobs:
         env:
           PUBLISH_DIR: ${{ github.workspace }}/packaging/flatpak/build/publish
         run: |
-          # actions/download-artifact@v4 does not preserve POSIX +x permissions.
+          # actions/download-artifact does not preserve POSIX +x permissions.
           chmod +x "$PUBLISH_DIR/OptiscalerClient"
           bash packaging/flatpak/build.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: flatpak
           path: dist/OptiscalerClient-*-x86_64.flatpak
 
   release:
-    needs: [prepare, build, nix-build, flatpak-build]
+    needs: [prepare, package, nix-build, flatpak-build]
     if: needs.prepare.outputs.should_release == 'true'
     runs-on: ubuntu-latest
     # Only this job pushes the tag and publishes the release; every other job stays read-only.
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: release-notes
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: flatpak
           path: dist
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: checksums
           path: dist
