@@ -19,7 +19,11 @@
 
   <PropertyGroup Condition="'$(Configuration)' == 'Release'">
     <PublishSingleFile>true</PublishSingleFile>
-    <SelfContained>true</SelfContained>
+    <!-- SelfContained implies an implicit RuntimeIdentifier during build but not restore, so it
+         only applies when a RID is explicitly requested (publish -c Release -r <rid>). Without
+         this guard, restoring in the default configuration and building in Release fails with
+         NETSDK1047 because the assets file has no RID-specific target. -->
+    <SelfContained Condition="'$(RuntimeIdentifier)' != ''">true</SelfContained>
     <PublishTrimmed>false</PublishTrimmed>
     <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
     <PublishReadyToRun>true</PublishReadyToRun>
