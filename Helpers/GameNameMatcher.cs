@@ -65,9 +65,12 @@ namespace OptiscalerClient.Helpers
 
         public static HashSet<string> Tokenize(string name)
         {
+            if (string.IsNullOrWhiteSpace(name)) return new HashSet<string>();
+
             var cleaned = name;
             foreach (var suffix in EditionSuffixes)
-                cleaned = Regex.Replace(cleaned, $@"\b{suffix}\b\s*(Edition)?", "", RegexOptions.IgnoreCase);
+                cleaned = Regex.Replace(cleaned, $@"\b{suffix}\b\s*(Edition)?", "",
+                    RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
             cleaned = StripApostrophes(cleaned);
             cleaned = SplitCamelCase(cleaned);
@@ -94,6 +97,7 @@ namespace OptiscalerClient.Helpers
         /// </summary>
         public static string Normalize(string name)
         {
+            if (string.IsNullOrWhiteSpace(name)) return string.Empty;
             var normalized = name.Trim().Replace("™", "").Replace("®", "").Replace("©", "");
             normalized = StripApostrophes(normalized);
             normalized = SplitCamelCase(normalized);
@@ -117,6 +121,7 @@ namespace OptiscalerClient.Helpers
             out T? match, double minScore = DefaultMinScore, double minMargin = DefaultMinMargin)
         {
             match = default;
+            if (string.IsNullOrWhiteSpace(query)) return false;
             var queryTokens = Tokenize(query);
             if (queryTokens.Count == 0) return false;
 

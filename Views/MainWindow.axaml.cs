@@ -66,6 +66,7 @@ namespace OptiscalerClient.Views
         private readonly Dictionary<Button, double> _quickInstallDotPhases = new();
         private readonly Dictionary<Button, double> _quickInstallOriginalMinWidths = new();
         private readonly CancellationTokenSource _windowLifetimeCts = new();
+        private bool _suppressConfigSaveOnClose;
         // Started as soon as the window loads so it runs alongside the very first scan; awaited
         // after that scan finishes (see the first-run branch below) so the game list's compatibility
         // badges are available immediately instead of racing an unawaited background refresh.
@@ -351,13 +352,17 @@ namespace OptiscalerClient.Views
 
         private void MainWindow_Closed(object? sender, EventArgs e)
         {
-            // Save final window state before closing
-            SaveWindowState();
+            // Save final window state before closing, unless the user cleared app settings
+            // in this session (clearing deletes config.json/ui-state.json and closes the app;
+            // writing them back here would silently undo that reset).
+            if (!_suppressConfigSaveOnClose)
+                SaveWindowState();
 
             CompatibilityListService.RefreshStarted -= CompatibilityListService_RefreshStarted;
             CompatibilityListService.RefreshCompleted -= CompatibilityListService_RefreshCompleted;
 
             this.RemoveHandler(InputElement.PointerMovedEvent, MainWindow_PointerMoved);
+            _metadataService?.Dispose();
 
             if (_gamepadHelper != null)
             {

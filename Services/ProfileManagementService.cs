@@ -67,7 +67,8 @@ namespace OptiscalerClient.Services
             {
                 if (!forceRefresh && (DateTime.Now - _lastCacheTime).TotalSeconds < 5 && _cachedProfiles.Count > 0)
                 {
-                    return _cachedProfiles;
+                    // Copy the list so callers mutating it can't corrupt the shared cache.
+                    return new List<OptiScalerProfile>(_cachedProfiles);
                 }
 
                 var profiles = new List<OptiScalerProfile>();

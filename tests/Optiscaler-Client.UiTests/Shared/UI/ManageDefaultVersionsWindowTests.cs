@@ -78,7 +78,33 @@ public class ManageDefaultVersionsWindowTests
         save!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         isolated.Service.Config.DefaultInjectionMethod.Should().Be("winmm.dll");
-        File.ReadAllText(Path.Combine(isolated.Root, "config.json"))
-            .Should().Contain("\"DefaultInjectionMethod\": \"winmm.dll\"");
+        var saved = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(isolated.Root, "config.json")));
+        saved.RootElement.GetProperty("DefaultInjectionMethod").GetString().Should().Be("winmm.dll");
+    }
+
+    [AvaloniaFact]
+    public void ChannelButtons_PersistSelectedChannelWhenSavingLatest()
+    {
+        using var isolated = new IsolatedComponentService();
+        isolated.Service.Config.ShowExperimentalFeatures = false;
+        isolated.Service.Config.AutoLatestOptiScalerDefault = true;
+
+        var window = new ManageDefaultVersionsWindow(null!, isolated.Service);
+        window.Show();
+
+        window.FindControl<Button>("BtnOptiDefaultBeta")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        var combo = window.FindControl<ComboBox>("CmbDefaultOptiScalerVersion")!;
+        var autoItem = combo.Items.OfType<ComboBoxItem>().FirstOrDefault(i => (i.Tag as string) == "auto");
+        autoItem.Should().NotBeNull();
+        combo.SelectedItem = autoItem;
+
+        window.FindControl<Button>("BtnSave")!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
+        window.Close();
+
+        isolated.Service.Config.DefaultOptiScalerChannel.Should().Be("beta");
+        var saved = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(isolated.Root, "config.json")));
+        saved.RootElement.GetProperty("DefaultOptiScalerChannel").GetString().Should().Be("beta");
     }
 }

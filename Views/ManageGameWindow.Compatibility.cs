@@ -32,6 +32,8 @@ namespace OptiscalerClient.Views
 {
     public partial class ManageGameWindow
     {
+        private int _compatSidebarToggleVersion;
+
         private void SetupUI()
         {
             var txtGameName = this.FindControl<TextBlock>("TxtGameName");
@@ -456,6 +458,7 @@ namespace OptiscalerClient.Views
             var collapsedLinks = this.FindControl<StackPanel>("PnlCompatSidebarCollapsedLinks");
             if (sidebar == null) return;
 
+            var toggleVersion = ++_compatSidebarToggleVersion;
             _compatSidebarCollapsed = !_compatSidebarCollapsed;
 
             if (toggleIcon != null) toggleIcon.Text = _compatSidebarCollapsed ? "›" : "‹";
@@ -504,6 +507,7 @@ namespace OptiscalerClient.Views
                 if (collapsedLinks != null)
                 {
                     await Task.Delay(AnimationHelper.GetPanelAnimationDuration());
+                    if (toggleVersion != _compatSidebarToggleVersion) return;
                     collapsedLinks.IsVisible = true;
                     collapsedLinks.Opacity = 1;
                 }
@@ -542,6 +546,7 @@ namespace OptiscalerClient.Views
                 if (scrollViewer != null || btnIcon != null || titleText != null)
                 {
                     await Task.Delay(AnimationHelper.GetPanelAnimationDuration());
+                    if (toggleVersion != _compatSidebarToggleVersion) return;
                     if (scrollViewer != null)
                     {
                         scrollViewer.IsVisible = true;

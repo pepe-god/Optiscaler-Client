@@ -31,6 +31,13 @@ public sealed class ConfigStore : IConfigStore
 {
     private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
 
+    /// <summary>
+    /// Process-wide kill switch set when the user clears app settings: the app closes right
+    /// after, and exit-time saves (window state, RenderingSafetyNet.MarkCleanShutdown) must not
+    /// recreate the config/ui-state files that were just deleted.
+    /// </summary>
+    public static bool PersistenceSuppressed { get; set; }
+
     private static readonly object Sync = new();
     private static readonly Dictionary<string, AppConfiguration> Shared = new(StringComparer.OrdinalIgnoreCase);
 
@@ -101,7 +108,21 @@ public sealed class ConfigStore : IConfigStore
             catch (Exception ex)
             {
                 _diagnostics.Log($"[Config] Failed to load configuration, using defaults: {ex.Message}");
+                try
+                {
+                    if (File.Exists(ConfigFilePath))
+                    {
+                        var corruptPath = ConfigFilePath + ".corrupt";
+                        if (!File.Exists(corruptPath))
+                            File.Copy(ConfigFilePath, corruptPath, overwrite: false);
+                    }
+                }
+                catch (Exception backupEx)
+                {
+                    _diagnostics.Log($"[Config] Could not back up corrupt configuration: {backupEx.Message}");
+                }
                 config = new AppConfiguration();
+                Shared[ConfigFilePath] = config;
             }
 
             return config;
@@ -110,12 +131,25 @@ public sealed class ConfigStore : IConfigStore
 
     public void Save(AppConfiguration config)
     {
+        if (PersistenceSuppressed) return;
         try
         {
             lock (Sync)
             {
                 var json = JsonSerializer.Serialize(config, OptimizerContext.Default.AppConfiguration);
-                File.WriteAllText(ConfigFilePath, json);
+                var directory = Path.GetDirectoryName(ConfigFilePath) ?? ".";
+                Directory.CreateDirectory(directory);
+                var tempPath = Path.Combine(
+                    directory, $".{Path.GetFileName(ConfigFilePath)}.{Guid.NewGuid():N}.tmp");
+                try
+                {
+                    File.WriteAllText(tempPath, json);
+                    File.Move(tempPath, ConfigFilePath, overwrite: true);
+                }
+                finally
+                {
+                    try { if (File.Exists(tempPath)) File.Delete(tempPath); } catch { /* best effort */ }
+                }
                 _uiStateStore.Save(config.UiState);
                 Shared[ConfigFilePath] = config;
                 System.Diagnostics.Debug.WriteLine($"[Config] Saved to: {ConfigFilePath}");
@@ -124,6 +158,7 @@ public sealed class ConfigStore : IConfigStore
         }
         catch (Exception ex)
         {
+            _diagnostics.Log($"[Config] Save error: {ex.Message}");
             System.Diagnostics.Debug.WriteLine($"[Config] Save error: {ex.Message}");
         }
     }
@@ -166,11 +201,11 @@ public sealed class ConfigStore : IConfigStore
     {
         try
         {
-            var currentDirConfig = Path.Combine(Environment.CurrentDirectory, "config.json");
+            // Only trust the shipped template beside the installed executable. Reading it from
+            // the current working directory let an attacker-controlled folder (e.g. a game
+            // install dir the app was launched from) redirect downloads to their repositories.
             var baseDirConfig = Path.Combine(AppContext.BaseDirectory, "config.json");
-            var templatePath = File.Exists(currentDirConfig) ? currentDirConfig
-                             : File.Exists(baseDirConfig) ? baseDirConfig
-                             : null;
+            var templatePath = File.Exists(baseDirConfig) ? baseDirConfig : null;
 
             if (templatePath == null) return;
 

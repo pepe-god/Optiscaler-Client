@@ -14,37 +14,50 @@ public class LinuxGamepadDetectionService : IGamepadDetectionService
     public event EventHandler<GamepadEventArgs>? GamepadInputReceived;
     public event EventHandler<bool>? GamepadConnectionChanged;
     
+    private readonly object _sync = new();
     private CancellationTokenSource? _cts;
     private Task? _pollingTask;
     private bool _isConnected = false;
 
     public void StartListening()
     {
-        if (_cts != null) return;
-        _cts = new CancellationTokenSource();
-        _pollingTask = Task.Run(() => PollLoop(_cts.Token), _cts.Token);
+        lock (_sync)
+        {
+            if (_cts != null) return;
+            var cts = new CancellationTokenSource();
+            _cts = cts;
+            _pollingTask = Task.Run(() => PollLoop(cts.Token), cts.Token);
+        }
     }
 
     public void StopListening()
     {
-        if (_cts == null) return;
+        CancellationTokenSource? cts;
+        Task? task;
+        lock (_sync)
+        {
+            cts = _cts;
+            task = _pollingTask;
+            if (cts == null) return;
+            _cts = null;
+            _pollingTask = null;
+        }
 
-        _cts.Cancel();
-        try
+        try { cts.Cancel(); } catch { }
+
+        // Never block the UI thread waiting on the poll loop (it may be dispatching an event
+        // synchronously), and never dispose the CTS while the loop can still observe its token.
+        if (task == null || task.IsCompleted)
         {
-            if (_pollingTask != null && !_pollingTask.Wait(TimeSpan.FromSeconds(2)))
+            try { cts.Dispose(); } catch { }
+        }
+        else
+        {
+            _ = task.ContinueWith(t =>
             {
-                System.Diagnostics.Debug.WriteLine("[LinuxGamepadDetectionService] Polling task did not complete within 2s after cancellation.");
-            }
+                try { cts.Dispose(); } catch { }
+            }, TaskScheduler.Default);
         }
-        catch (Exception ex)
-        {
-            // join completed or faulted after cancellation
-            System.Diagnostics.Debug.WriteLine($"[LinuxGamepadDetectionService] Polling task threw during stop: {ex.Message}");
-        }
-        _cts.Dispose();
-        _cts = null;
-        _pollingTask = null;
     }
 
     private async Task PollLoop(CancellationToken token)
@@ -78,7 +91,7 @@ public class LinuxGamepadDetectionService : IGamepadDetectionService
                     byte[] buffer = new byte[8];
                     while (!token.IsCancellationRequested)
                     {
-                        int read = await stream.ReadAsync(buffer, 0, 8, token);
+                        int read = await stream.ReadAsync(buffer, 0, 8, token).WaitAsync(token);
                         if (read == 8)
                         {
                             // evdev js struct: 

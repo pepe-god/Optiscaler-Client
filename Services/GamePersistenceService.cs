@@ -23,7 +23,8 @@ namespace OptiscalerClient.Services;
 public class GamePersistenceService
 {
     private readonly string _filePath;
-    private readonly object _lock = new();
+    // Shared across instances: multiple services can write the same games.json.
+    private static readonly object _lock = new();
 
     public GamePersistenceService()
     {
@@ -36,9 +37,25 @@ public class GamePersistenceService
         lock (_lock)
         {
             var json = JsonSerializer.Serialize(games.ToList(), OptimizerContext.Default.ListGame);
-            var tmpPath = _filePath + ".tmp";
-            File.WriteAllText(tmpPath, json);
-            File.Move(tmpPath, _filePath, overwrite: true);
+            var dir = Path.GetDirectoryName(_filePath) ?? ".";
+            Directory.CreateDirectory(dir);
+            var tmpPath = Path.Combine(dir, $".{Path.GetFileName(_filePath)}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(tmpPath, json);
+                File.Move(tmpPath, _filePath, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* best effort */ }
+                // Drop a leftover legacy temp file from an older interrupted write as well.
+                try
+                {
+                    var legacyTmp = _filePath + ".tmp";
+                    if (File.Exists(legacyTmp)) File.Delete(legacyTmp);
+                }
+                catch { /* best effort */ }
+            }
         }
     }
 

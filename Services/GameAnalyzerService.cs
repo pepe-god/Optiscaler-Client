@@ -82,7 +82,8 @@ public class GameAnalyzerService
     // entries are keyed only by the directory's write stamp, so an old result would otherwise
     // survive the update for every game whose folder didn't change (v2: FSR upscaler tiering,
     // v3: HasAntiCheat, v4: FSR4 swap / NR bridge / dlssg_for_sm86 / DLSS-NR-on-AMD flags).
-    private static readonly string _diskCachePath = Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache_v4.json");
+    internal const string AnalysisCacheFileName = "analysis_cache_v4.json";
+    private static readonly string _diskCachePath = Path.Combine(AppPaths.GetAppDataRoot(), AnalysisCacheFileName);
     private static readonly string[] _legacyDiskCachePaths =
     {
         Path.Combine(AppPaths.GetAppDataRoot(), "analysis_cache.json"),
@@ -708,7 +709,16 @@ public class GameAnalyzerService
             var dir = Path.GetDirectoryName(_diskCachePath)!;
             if (!Directory.Exists(dir)) Directory.CreateDirectory(dir);
             var json = AppJson.Serialize(snapshot);
-            File.WriteAllText(_diskCachePath, json);
+            var tmpPath = Path.Combine(dir, $".{Path.GetFileName(_diskCachePath)}.{Guid.NewGuid():N}.tmp");
+            try
+            {
+                File.WriteAllText(tmpPath, json);
+                File.Move(tmpPath, _diskCachePath, overwrite: true);
+            }
+            finally
+            {
+                try { if (File.Exists(tmpPath)) File.Delete(tmpPath); } catch { /* best effort */ }
+            }
             AppServices.Diagnostics.Log($"[Analyzer] Flushed {snapshot.Count} cache entries to disk.");
         }
         catch (Exception ex)

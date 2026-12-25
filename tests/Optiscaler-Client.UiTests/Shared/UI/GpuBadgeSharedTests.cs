@@ -89,7 +89,13 @@ public class GpuBadgeSharedTests
 
         // Assert
         badge.Should().NotBeNull();
-        badge!.Text.Should().NotContain(unexpectedName,
+        badge.Text.Should().BeOneOf(new[]
+            {
+                GpuBadgeTestHelper.ResourceText("TxtNoGpu", "⚠️ No GPU detected"),
+                GpuBadgeTestHelper.ResourceText("TxtGpuFail", "⚠️ GPU detection failed"),
+            },
+            because: "without a GPU the badge must show a real fallback state");
+        badge.Text.Should().NotContain(unexpectedName,
             because: "without a GPU the badge must not show a GPU model name");
     }
 }

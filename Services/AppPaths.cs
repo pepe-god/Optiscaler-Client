@@ -94,7 +94,16 @@ public static class AppPaths
         var home = Environment.GetEnvironmentVariable("HOME");
 
         var dir = ResolveAppDataRoot(overrideRoot, appData, xdgConfigHome, home, AppContext.BaseDirectory);
-        Directory.CreateDirectory(dir);
+        try
+        {
+            Directory.CreateDirectory(dir);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Read-only/install-dir fallback must not crash startup; fall back to the temp dir.
+            dir = Path.Combine(Path.GetTempPath(), "OptiscalerClient");
+            Directory.CreateDirectory(dir);
+        }
 
         _cachedRoot = dir;
         return dir;

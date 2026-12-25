@@ -783,7 +783,8 @@ namespace OptiscalerClient.Views
                     return true;
             }
 
-            return true;
+            // Unhandled buttons must fall through to normal navigation instead of being swallowed.
+            return false;
         }
 
         private ComboBox? GetOpenedComboBox()
@@ -806,6 +807,14 @@ namespace OptiscalerClient.Views
                 if (ancestorCombo != null)
                     return ancestorCombo;
             }
+
+            // Generic scan covers every ComboBox in the window (including ones not in the legacy
+            // name list below, e.g. CmbSpoofing/CmbRenodxVersion/CmbSetupNr/CmbFgRoute).
+            var anyOpen = this.GetVisualDescendants()
+                .OfType<ComboBox>()
+                .FirstOrDefault(c => c.IsVisible && c.IsEnabled && c.IsDropDownOpen);
+            if (anyOpen != null)
+                return anyOpen;
 
             var comboNames = new[]
             {

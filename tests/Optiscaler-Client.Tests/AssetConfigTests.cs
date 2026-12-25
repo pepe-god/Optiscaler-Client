@@ -75,6 +75,23 @@ public class AssetConfigTests
     }
 
     [Fact]
+    public void BundledConfigExclusionsMatchCanonicalDefaults()
+    {
+        using var doc = Load("config.json");
+        var configured = doc.RootElement.GetProperty("ScanExclusions").EnumerateArray()
+            .Select(e => (
+                Name: e.TryGetProperty("Name", out var n) ? n.GetString() ?? "" : "",
+                PathSegment: e.TryGetProperty("PathSegment", out var s) ? s.GetString() ?? "" : "",
+                PathRegex: e.TryGetProperty("PathRegex", out var r) ? r.GetString() ?? "" : ""))
+            .ToList();
+        var defaults = OptiscalerClient.Models.ScanExclusionDefaults.CreateDefaultList()
+            .Select(e => (Name: e.Name, PathSegment: e.PathSegment, PathRegex: e.PathRegex ?? ""))
+            .ToList();
+
+        Assert.Equal(defaults, configured);
+    }
+
+    [Fact]
     public void DlssgSm86ManifestHasPinnedHashVerifiedBuilds()
     {
         using var doc = Load("dlssg_sm86_manifest.json");

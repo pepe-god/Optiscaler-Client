@@ -242,10 +242,10 @@ namespace OptiscalerClient.Views
                     scanResults = new List<Game>();
                 }
 
-                var manualGames = _games.Where(g => g.Platform == GamePlatform.Manual).ToList();
+                var manualGames = _allGames.Where(g => g.Platform == GamePlatform.Manual).ToList();
 
                 var existingGames = new Dictionary<string, Game>(StringComparer.OrdinalIgnoreCase);
-                foreach (var g in _games)
+                foreach (var g in _allGames)
                 {
                     if (!string.IsNullOrEmpty(g.InstallPath) && !existingGames.ContainsKey(g.InstallPath))
                     {
@@ -253,17 +253,17 @@ namespace OptiscalerClient.Views
                     }
                 }
 
-                _games.Clear();
+                var newAllGames = new List<Game>();
 
                 foreach (var manualGame in manualGames)
                 {
                     _analyzerService.AnalyzeGame(manualGame);
-                    _games.Add(manualGame);
+                    newAllGames.Add(manualGame);
                 }
 
                 foreach (var scannedGame in scanResults)
                 {
-                    if (!_games.Any(g => g.InstallPath.Equals(scannedGame.InstallPath, StringComparison.OrdinalIgnoreCase)))
+                    if (!newAllGames.Any(g => g.InstallPath.Equals(scannedGame.InstallPath, StringComparison.OrdinalIgnoreCase)))
                     {
                         bool lacksUpscaler = !scannedGame.HasUpscaler;
 
@@ -292,11 +292,11 @@ namespace OptiscalerClient.Views
                         if (upscalerFilter == UpscalerFilterMode.HideWithoutUpscaler && lacksUpscaler)
                             scannedGame.IsHidden = true;
 
-                        _games.Add(scannedGame);
+                        newAllGames.Add(scannedGame);
                     }
                 }
 
-                _allGames = _games.ToList();
+                _allGames = newAllGames;
                 _hasScanned = true;
                 ApplyFilter(_txtSearch?.Text);
                 _ = ResolveGameIconsAsync(_allGames.ToList());
@@ -304,7 +304,7 @@ namespace OptiscalerClient.Views
                 if (_overlayScanning != null) _overlayScanning.IsVisible = false;
                 if (_btnScan != null) _btnScan.IsEnabled = true;
 
-                var gamesNeedingCovers = _games
+                var gamesNeedingCovers = _allGames
                     .Where(g =>
                     {
                         var needsCover = string.IsNullOrEmpty(g.CoverImageUrl) ||
@@ -375,7 +375,7 @@ namespace OptiscalerClient.Views
 
                     await Task.WhenAll(coverTasks);
 
-                    _persistenceService.SaveGames(_games);
+                    _persistenceService.SaveGames(_allGames);
 
                     Dispatcher.UIThread.Post(() =>
                     {
@@ -383,7 +383,7 @@ namespace OptiscalerClient.Views
                         RefreshGameLists();
 
                         bool hasApiKey = !string.IsNullOrWhiteSpace(_componentService.Config.SteamGridDBApiKey);
-                        var stillMissing = _games.Count(g => string.IsNullOrEmpty(g.CoverImageUrl) || GameMetadataService.IsIconCover(g.CoverImageUrl) || !File.Exists(g.CoverImageUrl));
+                        var stillMissing = _allGames.Count(g => string.IsNullOrEmpty(g.CoverImageUrl) || GameMetadataService.IsIconCover(g.CoverImageUrl) || !File.Exists(g.CoverImageUrl));
 
                         if (!hasApiKey && stillMissing > 0)
                         {
@@ -394,7 +394,7 @@ namespace OptiscalerClient.Views
                 }
                 else
                 {
-                    _persistenceService.SaveGames(_games);
+                    _persistenceService.SaveGames(_allGames);
                 }
             }
             catch (Exception ex)
@@ -449,9 +449,9 @@ namespace OptiscalerClient.Views
                     newGame.CoverImageUrl = await _metadataService.FetchAndCacheCoverImageAsync(newGame.Name, newGame.AppId, fallbackName: folderName, game: newGame);
                     newGame.IconImagePath = await _metadataService.GetOrExtractIconAsync(newGame);
 
-                    _games.Insert(0, newGame);
-                    _allGames = _games.ToList();
-                    _persistenceService.SaveGames(_games);
+                    _allGames.Insert(0, newGame);
+                    ApplyFilter(_txtSearch?.Text);
+                    _persistenceService.SaveGames(_allGames);
 
                     RefreshGameLists();
                     UpdateEmptyLibraryState();
@@ -467,7 +467,7 @@ namespace OptiscalerClient.Views
         {
             try
             {
-                if (_games.Count == 0)
+                if (_allGames.Count == 0)
                 {
                     await new ConfirmDialog(
                         this,
@@ -479,11 +479,11 @@ namespace OptiscalerClient.Views
                 }
 
                 var installService = AppServices.Installations;
-                var bulkWindow = new BulkInstallWindow(_componentService, installService, _games.ToList(), owner: this);
+                var bulkWindow = new BulkInstallWindow(_componentService, installService, _allGames.ToList(), owner: this);
                 await bulkWindow.ShowDialog<object>(this);
 
                 // Persist state and refresh game list after bulk install
-                _persistenceService.SaveGames(_games);
+                _persistenceService.SaveGames(_allGames);
                 GameAnalyzerService.FlushCacheToDisk();
                 RefreshGameLists();
             }
@@ -499,11 +499,11 @@ namespace OptiscalerClient.Views
                     var manageWindow = new ManageGameWindow(this, selectedGame);
                     await manageWindow.ShowDialog<object>(this);
 
-                    var index = _games.IndexOf(selectedGame);
+                    var index = _allGames.IndexOf(selectedGame);
                     if (index != -1)
                     {
-                        _games[index] = selectedGame;
-                        _persistenceService.SaveGames(_games);
+                        _allGames[index] = selectedGame;
+                        _persistenceService.SaveGames(_allGames);
                         GameAnalyzerService.FlushCacheToDisk();
                     }
 
@@ -768,7 +768,7 @@ namespace OptiscalerClient.Views
             // Refresh UI
             RefreshGameLists();
 
-            _persistenceService.SaveGames(_games);
+            _persistenceService.SaveGames(_allGames);
             GameAnalyzerService.FlushCacheToDisk();
 
             // Mirrors ManageGameWindow.BtnConfirmUninstallYes_Click: files that could be
@@ -810,7 +810,7 @@ namespace OptiscalerClient.Views
 
             RefreshGameLists();
 
-            _persistenceService.SaveGames(_games);
+            _persistenceService.SaveGames(_allGames);
             GameAnalyzerService.FlushCacheToDisk();
 
             return true;
@@ -868,7 +868,7 @@ namespace OptiscalerClient.Views
                         if (!_platform.IsWindows())
                             await LinuxNrInstallHelper.ApplyLaunchOptionsAsync(this, selectedGame);
                         RefreshGameLists();
-                        _persistenceService.SaveGames(_games);
+                        _persistenceService.SaveGames(_allGames);
                         ShowToast(GetResourceString("TxtSetupNrDanielInstalledDone", "danielblnc's mod installed successfully."));
                         await HideToastAfterAsync(1500);
                     }

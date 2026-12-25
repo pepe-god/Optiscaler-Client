@@ -10,8 +10,7 @@ namespace OptiscalerClient.Tests.Linux.UI;
 [Trait("OS", "Linux")]
 /// <summary>
 /// Tests for the GPU badge that are specific to Linux.
-/// Each test guards itself with an OS check and returns immediately on Windows/macOS,
-/// because <c>AvaloniaFactAttribute</c> is sealed and cannot be subclassed.
+/// They are selected on Linux by the OS trait filter in CI; no silent early-return guard.
 ///
 /// Linux-specific scenarios tested here:
 ///   - The badge shows the 🔴 icon for AMD (common on Linux gaming rigs).
@@ -29,8 +28,6 @@ public class GpuBadgeLinuxTests
     [AvaloniaFact]
     public async Task GpuBadge_OnLinux_WithAmdGpu_ShowsRedIconAndName()
     {
-        if (!OperatingSystem.IsLinux()) return; // skip on Windows/macOS
-
         // Arrange
         const string gpuName = "AMD Radeon RX 6700 XT";
         var fakeService = new FakeGpuDetectionService(new GpuInfo
@@ -62,8 +59,6 @@ public class GpuBadgeLinuxTests
     [AvaloniaFact]
     public async Task GpuBadge_OnLinux_WithIntelGpu_ShowsBlueIconAndName()
     {
-        if (!OperatingSystem.IsLinux()) return; // skip on Windows/macOS
-
         // Arrange
         const string gpuName = "Intel Arc A770";
         var fakeService = new FakeGpuDetectionService(new GpuInfo

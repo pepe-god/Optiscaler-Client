@@ -108,16 +108,38 @@ public partial class DlssNrOnAmdWizardWindow : Window
         // No "I'm done" button — poll for the weights marker instead (see field doc). 1s is frequent
         // enough to feel instant without meaningfully polling the disk.
         _weightsPollTimer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1) };
-        _weightsPollTimer.Tick += (_, _) =>
+        _weightsPollTimer.Tick += OnWeightsPollTick;
+        this.Opened += (_, _) => _weightsPollTimer?.Start();
+        this.Closed += (_, _) =>
         {
-            if (TryDetectDanielInstall())
+            if (_weightsPollTimer != null)
             {
                 _weightsPollTimer.Stop();
-                Close(true);
+                _weightsPollTimer.Tick -= OnWeightsPollTick;
             }
         };
-        _weightsPollTimer.Start();
-        this.Closed += (_, _) => _weightsPollTimer?.Stop();
+    }
+
+    private bool _weightsPollInFlight;
+
+    private async void OnWeightsPollTick(object? sender, EventArgs e)
+    {
+        if (_weightsPollInFlight) return;
+        _weightsPollInFlight = true;
+        try
+        {
+            // Disk/manifest checks run off the UI thread so slow drives don't stutter the window.
+            var found = await Task.Run(TryDetectDanielInstall);
+            if (found)
+            {
+                _weightsPollTimer?.Stop();
+                Close(true);
+            }
+        }
+        finally
+        {
+            _weightsPollInFlight = false;
+        }
     }
 
     private void InitializeComponent() => AvaloniaXamlLoader.Load(this);

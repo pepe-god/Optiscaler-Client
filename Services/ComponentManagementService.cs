@@ -1139,7 +1139,6 @@ namespace OptiscalerClient.Services
 
                 // 2. Resolve the release in its channel. Nightly tags deliberately do not have a
                 // semantic version or a v prefix, so the plain tag is always attempted too.
-                HttpResponseMessage? response = null;
                 string? json = null;
                 string repoSource = "";
 
@@ -1167,7 +1166,7 @@ namespace OptiscalerClient.Services
                         {
                             var url = $"https://api.github.com/repos/{repository.Config.RepoOwner}/{repository.Config.RepoName}/releases/tags/{tag}";
                             Log($"[Download] Trying {repository.Label} repo: {url}");
-                            response = await _source.GetAsync(url, maxRetries: 2, timeoutSeconds: 20);
+                            using var response = await _source.GetAsync(url, maxRetries: 2, timeoutSeconds: 20);
                             if (!response.IsSuccessStatusCode) continue;
 
                             repoSource = $" ({repository.Label} repo)";

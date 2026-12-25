@@ -465,6 +465,7 @@ namespace OptiscalerClient.Services
         // Tried in order: a distro whose default python3 is older (e.g. Ubuntu 22.04) can still have a
         // newer interpreter installed side by side.
         private static readonly string[] PythonCandidates = { "python3", "python3.14", "python3.13", "python3.12", "python3.11" };
+        private static readonly SemaphoreSlim PythonResolutionLock = new(1, 1);
         private static string? _resolvedPython;
         private static bool _pythonResolutionAttempted;
         /// <summary>First interpreter on PATH that is Python 3.11 or newer (what the fork's
@@ -472,35 +473,55 @@ namespace OptiscalerClient.Services
         public static async Task<string?> ResolvePythonAsync()
         {
             if (_pythonResolutionAttempted) return _resolvedPython;
-            foreach (var candidate in PythonCandidates)
+
+            await PythonResolutionLock.WaitAsync();
+            try
             {
-                try
+                if (_pythonResolutionAttempted) return _resolvedPython;
+
+                foreach (var candidate in PythonCandidates)
                 {
-                    using var proc = Process.Start(new ProcessStartInfo
+                    Process? proc = null;
+                    try
                     {
-                        FileName = candidate,
-                        ArgumentList = { "-c", "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" },
-                        UseShellExecute = false,
-                        RedirectStandardOutput = true,
-                        RedirectStandardError = true,
-                        CreateNoWindow = true,
-                    });
-                    if (proc == null) continue;
-                    using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-                    await proc.WaitForExitAsync(cts.Token);
-                    if (proc.ExitCode == 0)
+                        proc = Process.Start(new ProcessStartInfo
+                        {
+                            FileName = candidate,
+                            ArgumentList = { "-c", "import sys; sys.exit(0 if sys.version_info >= (3, 11) else 1)" },
+                            UseShellExecute = false,
+                            RedirectStandardOutput = true,
+                            RedirectStandardError = true,
+                            CreateNoWindow = true,
+                        });
+                        if (proc == null) continue;
+                        using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+                        await proc.WaitForExitAsync(cts.Token);
+                        if (proc.ExitCode == 0)
+                        {
+                            AppServices.Diagnostics.Log($"[DlssNrLinuxWrapper] Using {candidate} for the fork's installer.");
+                            _resolvedPython = candidate;
+                            _pythonResolutionAttempted = true;
+                            return _resolvedPython;
+                        }
+                    }
+                    catch (Exception)
                     {
-                        AppServices.Diagnostics.Log($"[DlssNrLinuxWrapper] Using {candidate} for the fork's installer.");
-                        _resolvedPython = candidate;
-                        _pythonResolutionAttempted = true;
-                        return _resolvedPython;
+                        // Timeout or not runnable — kill the probe if it is still alive, then try the next.
+                        try { if (proc != null && !proc.HasExited) proc.Kill(entireProcessTree: true); } catch { }
+                    }
+                    finally
+                    {
+                        proc?.Dispose();
                     }
                 }
-                catch (Exception) { /* not installed / not runnable — try the next one */ }
+                AppServices.Diagnostics.Log("[DlssNrLinuxWrapper] No Python 3.11+ interpreter found on PATH.");
+                _pythonResolutionAttempted = true;
+                return null;
             }
-            AppServices.Diagnostics.Log("[DlssNrLinuxWrapper] No Python 3.11+ interpreter found on PATH.");
-            _pythonResolutionAttempted = true;
-            return null;
+            finally
+            {
+                PythonResolutionLock.Release();
+            }
         }
 
         /// <summary>Recognises the fork's own messages for a missing requirement in its error output
@@ -587,10 +608,26 @@ namespace OptiscalerClient.Services
             catch (OperationCanceledException)
             {
                 try { proc.Kill(entireProcessTree: true); } catch { /* best effort */ }
-                return (-1, await stdoutTask, "Timed out waiting for the installer.");
+                var partialStdout = await DrainWithTimeoutAsync(stdoutTask, TimeSpan.FromSeconds(2));
+                _ = await DrainWithTimeoutAsync(stderrTask, TimeSpan.FromSeconds(1));
+                return (-1, partialStdout, "Timed out waiting for the installer.");
             }
 
-            return (proc.ExitCode, await stdoutTask, await stderrTask);
+            return (proc.ExitCode,
+                await DrainWithTimeoutAsync(stdoutTask, TimeSpan.FromSeconds(5)),
+                await DrainWithTimeoutAsync(stderrTask, TimeSpan.FromSeconds(5)));
+        }
+
+        private static async Task<string> DrainWithTimeoutAsync(Task<string> streamTask, TimeSpan timeout)
+        {
+            try
+            {
+                return await streamTask.WaitAsync(timeout);
+            }
+            catch
+            {
+                return string.Empty;
+            }
         }
     }
 }

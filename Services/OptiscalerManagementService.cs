@@ -56,7 +56,7 @@ public class OptiscalerManagementService
             if (File.Exists(_configFile))
             {
                 var json = File.ReadAllText(_configFile);
-                var doc = JsonDocument.Parse(json);
+                using var doc = JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("RepoOwner", out var owner)) _repoOwner = owner.GetString() ?? _repoOwner;
                 if (doc.RootElement.TryGetProperty("RepoName", out var name)) _repoName = name.GetString() ?? _repoName;
             }
@@ -81,7 +81,7 @@ public class OptiscalerManagementService
             try
             {
                 var json = File.ReadAllText(_versionFile);
-                var doc = JsonDocument.Parse(json);
+                using var doc = JsonDocument.Parse(json);
                 if (doc.RootElement.TryGetProperty("version", out var v))
                 {
                     CurrentLocalVersion = v.GetString();
@@ -109,14 +109,8 @@ public class OptiscalerManagementService
             {
                 LatestRemoteVersion = release.tag_name;
 
-                if (CurrentLocalVersion != LatestRemoteVersion)
-                {
-                    IsUpdateAvailable = true;
-                }
-                else
-                {
-                    IsUpdateAvailable = false;
-                }
+                IsUpdateAvailable = string.IsNullOrEmpty(CurrentLocalVersion) ||
+                    VersionComparer.Instance.Compare(CurrentLocalVersion, LatestRemoteVersion) < 0;
 
                 OnStatusChanged?.Invoke();
             }
@@ -164,41 +158,87 @@ public class OptiscalerManagementService
                 () => _httpClient, asset.browser_download_url, archivePath,
                 maxRetries: 2, timeoutSeconds: 300);
 
-            // Clear old cache content ensures clean install
-            foreach (var file in Directory.GetFiles(_cacheDir))
+            // Verify GitHub's published digest when present before touching the cache.
+            if (!string.IsNullOrEmpty(asset.digest) &&
+                asset.digest.StartsWith("sha256:", StringComparison.OrdinalIgnoreCase))
             {
-                try { File.Delete(file); } catch { }
-            }
-            foreach (var dir in Directory.GetDirectories(_cacheDir))
-            {
-                try { Directory.Delete(dir, true); } catch { }
+                var expectedHash = asset.digest["sha256:".Length..];
+                var check = DownloadIntegrity.VerifyHash(archivePath, expectedHash);
+                if (!check.IsValid)
+                    throw new Exception("Downloaded update failed integrity verification.");
             }
 
-            // Extract with path traversal validation
+            // Extract into a staging directory first: a failed/corrupt archive must not wipe the
+            // existing cache, and only a fully validated extraction replaces it.
+            var stagingDir = Path.Combine(Path.GetTempPath(), $"OptiScalerLegacy_stage_{Guid.NewGuid():N}");
+            Directory.CreateDirectory(stagingDir);
             try
             {
-                using (var archive = ArchiveFactory.OpenArchive(archivePath))
+                const int maxEntries = 10000;
+                const long maxTotalBytes = 1024L * 1024 * 1024;
+                int entryCount = 0;
+                long totalBytes = 0;
+
+                // Extract with path traversal validation
+                try
                 {
-                    foreach (var entry in archive.Entries)
+                    using (var archive = ArchiveFactory.OpenArchive(archivePath))
                     {
-                        if (!entry.IsDirectory)
+                        foreach (var entry in archive.Entries)
                         {
+                            if (entry.IsDirectory) continue;
+
+                            if (++entryCount > maxEntries)
+                                throw new Exception("Archive contains too many entries.");
                             var entryKey = entry.Key ?? string.Empty;
                             // Rejects absolute paths, ".." traversal, Windows separators and
                             // case-variant siblings on case-sensitive filesystems.
-                            var fullDest = SafeArchivePath.Resolve(_cacheDir, entryKey);
+                            var fullDest = SafeArchivePath.Resolve(stagingDir, entryKey);
                             var destDir = Path.GetDirectoryName(fullDest);
                             if (destDir != null) Directory.CreateDirectory(destDir);
                             using var entryStream = entry.OpenEntryStream();
                             using var fileStream = File.Create(fullDest);
-                            entryStream.CopyTo(fileStream, 81920);
+                            var buffer = new byte[81920];
+                            int read;
+                            while ((read = entryStream.Read(buffer, 0, buffer.Length)) > 0)
+                            {
+                                totalBytes += read;
+                                if (totalBytes > maxTotalBytes)
+                                    throw new Exception("Archive expands beyond the allowed size.");
+                                fileStream.Write(buffer, 0, read);
+                            }
                         }
                     }
                 }
+                catch (Exception ex)
+                {
+                    throw new Exception($"Extraction failed: {ex.Message}");
+                }
+
+                // Swap the validated staging tree into the cache.
+                if (Directory.Exists(_cacheDir))
+                {
+                    foreach (var file in Directory.GetFiles(_cacheDir))
+                    {
+                        try { File.Delete(file); } catch { }
+                    }
+                    foreach (var dir in Directory.GetDirectories(_cacheDir))
+                    {
+                        try { Directory.Delete(dir, true); } catch { }
+                    }
+                }
+                else
+                {
+                    Directory.CreateDirectory(_cacheDir);
+                }
+                foreach (var dir in Directory.GetDirectories(stagingDir))
+                    Directory.Move(dir, Path.Combine(_cacheDir, Path.GetFileName(dir)));
+                foreach (var file in Directory.GetFiles(stagingDir))
+                    File.Move(file, Path.Combine(_cacheDir, Path.GetFileName(file)), overwrite: true);
             }
-            catch (Exception ex)
+            finally
             {
-                throw new Exception($"Extraction failed: {ex.Message}");
+                try { if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, true); } catch { }
             }
         }
         finally
@@ -232,5 +272,6 @@ public class OptiscalerManagementService
     {
         public string? name { get; set; }
         public string? browser_download_url { get; set; }
+        public string? digest { get; set; }
     }
 }

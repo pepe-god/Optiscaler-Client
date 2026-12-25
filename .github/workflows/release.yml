@@ -50,7 +50,7 @@ jobs:
           fi
 
           TAG="OptiscalerClient-$VERSION$SUFFIX"
-          LATEST_TAG="$(git tag -l "OptiscalerClient-*$SUFFIX" | grep -E "^OptiscalerClient-[0-9]+(\.[0-9]+)*$SUFFIX\$" | sort -V | tail -n1)"
+          LATEST_TAG="$(git tag -l "OptiscalerClient-*$SUFFIX" | grep -E "^OptiscalerClient-[0-9]+(\.[0-9]+)*${SUFFIX}$" | sort -V | tail -n1)"
 
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
@@ -197,7 +197,7 @@ jobs:
       # excludes the NuGet packages the .NET SDK derivation already provides. Regenerating it
       # here with a plain `dotnet restore` reintroduces them (SelfContained=true pulls
       # Microsoft.NETCore.App.Runtime.linux-x64) and configureNuget then fails linking a
-      # duplicate into the fallback folder. nix-build.yml validates the committed file.
+      # duplicate into the fallback folder. The `nix build` below validates the committed file.
       - run: nix build .#default -L
 
   flatpak-build:

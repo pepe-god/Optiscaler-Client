@@ -155,12 +155,15 @@ public class GameScannerService
             // ── 3. Parallel game analysis (up to 4 concurrent) ─────────────────
             var analyzer = AppServices.Analyzer;
             var games = new Game[allScannedGames.Count];
-            Parallel.For(0, allScannedGames.Count, new ParallelOptions { MaxDegreeOfParallelism = 4 }, i =>
-            {
-                var game = allScannedGames[i];
-                analyzer.AnalyzeGame(game);
-                games[i] = game;
-            });
+            Parallel.For(0, allScannedGames.Count,
+                new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = cancellationToken },
+                i =>
+                {
+                    var game = allScannedGames[i];
+                    analyzer.AnalyzeGame(game);
+                    games[i] = game;
+                });
+            cancellationToken.ThrowIfCancellationRequested();
 
             GameAnalyzerService.FlushCacheToDisk();
 
@@ -177,6 +180,10 @@ public class GameScannerService
         {
             AppServices.Diagnostics.Log($"[Scanner] Scanning {descriptor.LibraryLabel}...");
             return await scanner.ScanAsync(cancellationToken).ConfigureAwait(false);
+        }
+        catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw; // user cancelled the scan; don't report it as an empty/error platform
         }
         catch (Exception ex)
         {

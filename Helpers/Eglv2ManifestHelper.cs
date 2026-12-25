@@ -107,11 +107,15 @@ public static class Eglv2ManifestHelper
 
             foreach (var entry in items.EnumerateObject())
             {
+                if (entry.Value.ValueKind != JsonValueKind.Object) continue;
                 if (entry.Value.TryGetProperty("item", out var item) && GetString(item, "title") is { } title)
                     titles.TryAdd(entry.Name, title);
             }
         }
-        catch (JsonException) { /* one broken cache file must not hide the other caches */ }
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
+        {
+            /* one broken cache file must not hide the other caches */
+        }
 
         return titles;
     }

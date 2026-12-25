@@ -56,7 +56,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
             try
             {
                 var apiUrl = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases/tags/{prefix}{version}";
-                var response = await GetWithRetryAsync(_getClient, apiUrl,
+                using var response = await GetWithRetryAsync(_getClient, apiUrl,
                     maxRetries: maxRetries, timeoutSeconds: timeoutSeconds);
                 if (!response.IsSuccessStatusCode) continue;
 
@@ -82,11 +82,11 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
             try
             {
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases/latest";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 response.EnsureSuccessStatusCode();
 
                 var json = await response.Content.ReadAsStringAsync();
-                var doc = JsonDocument.Parse(json);
+                using var doc = JsonDocument.Parse(json);
 
                 if (doc.RootElement.TryGetProperty("tag_name", out var tagName))
                 {
@@ -125,7 +125,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
                 Log($"[FetchVersions] GET {url}");
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[FetchVersions] {repoLabel} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -252,7 +252,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[{logTag}] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -344,7 +344,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[HelixSRVersions] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -428,7 +428,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[DlssEnablerMirrorVersions] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -510,7 +510,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=10";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[StreamlineVersions] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -592,7 +592,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[FakenvapiVersions] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -676,7 +676,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[OptiPatcherVersions] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 
@@ -757,7 +757,7 @@ public sealed class GitHubReleaseSource : ComponentCollaborator, IGitHubReleaseS
                 }
 
                 var url = $"https://api.github.com/repos/{config.RepoOwner}/{config.RepoName}/releases?per_page=30";
-                var response = await GetWithRetryAsync(_getClient, url);
+                using var response = await GetWithRetryAsync(_getClient, url);
                 Log($"[XeFGUnlockVersions] GET {url} → HTTP {(int)response.StatusCode}");
                 response.EnsureSuccessStatusCode();
 

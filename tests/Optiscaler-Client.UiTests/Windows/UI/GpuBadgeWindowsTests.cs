@@ -10,8 +10,7 @@ namespace OptiscalerClient.Tests.Windows.UI;
 [Trait("OS", "Windows")]
 /// <summary>
 /// Tests for the GPU badge that are specific to Windows.
-/// Each test guards itself with an OS check and returns immediately on Linux/macOS,
-/// because <c>AvaloniaFactAttribute</c> is sealed and cannot be subclassed.
+/// They are selected on Windows by the OS trait filter in CI; no silent early-return guard.
 ///
 /// Windows-specific scenarios tested here:
 ///   - The badge text starts with the NVIDIA green icon when an NVIDIA GPU is returned.
@@ -29,8 +28,6 @@ public class GpuBadgeWindowsTests
     [AvaloniaFact]
     public async Task GpuBadge_OnWindows_WithNvidiaGpu_ShowsGreenIconAndName()
     {
-        if (!OperatingSystem.IsWindows()) return; // skip on Linux/macOS
-
         // Arrange
         const string gpuName = "NVIDIA GeForce RTX 4080";
         var fakeService = new FakeGpuDetectionService(new GpuInfo
@@ -62,8 +59,6 @@ public class GpuBadgeWindowsTests
     [AvaloniaFact]
     public async Task GpuBadge_OnWindows_WithAmdGpu_ShowsRedIconAndName()
     {
-        if (!OperatingSystem.IsWindows()) return; // skip on Linux/macOS
-
         // Arrange
         const string gpuName = "AMD Radeon RX 7900 XTX";
         var fakeService = new FakeGpuDetectionService(new GpuInfo

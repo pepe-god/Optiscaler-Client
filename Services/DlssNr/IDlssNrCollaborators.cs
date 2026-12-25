@@ -65,11 +65,12 @@ public interface IExternalInstallerRunner
 {
     Task<ExternalInstallerResult> RunAutomatedInstallAsync(
         string stagedExe, string gameDir, string markerPath, bool isModeB,
-        string? expectedExeFileName, Func<Task<bool>> tryFinishInstall);
+        string? expectedExeFileName, Func<Task<bool>> tryFinishInstall,
+        CancellationToken cancellationToken = default);
 
     Task<bool> RunGuiInstallAsync(
         string stagedExe, string gameDir, string markerPath, bool canLaunchDirectly,
-        Func<Task<bool>> tryFinishInstall);
+        Func<Task<bool>> tryFinishInstall, CancellationToken cancellationToken = default);
 }
 
 public enum ExternalInstallerResult

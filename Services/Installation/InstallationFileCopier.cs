@@ -69,9 +69,9 @@ public static class InstallationFileCopier
         // A file already tracked as overwritten has a known original backed up — never re-backup.
         // A file tracked as created is ours from an earlier call, so it stays classified as created
         // even though File.Exists(destPath) is now true.
-        bool trackedAsOverwritten = manifest.FilesOverwritten.Any(f => f.RelativePath.Equals(relativePath, StringComparison.OrdinalIgnoreCase))
-                                    || manifest.BackedUpFiles.Contains(relativePath, StringComparer.OrdinalIgnoreCase);
-        bool trackedAsCreated = manifest.FilesCreated.Any(f => f.RelativePath.Equals(relativePath, StringComparison.OrdinalIgnoreCase));
+        bool trackedAsOverwritten = manifest.FilesOverwritten.Any(f => f.RelativePath.Equals(relativePath, Helpers.PathContainment.Comparison))
+                                    || manifest.BackedUpFiles.Any(f => string.Equals(f, relativePath, Helpers.PathContainment.Comparison));
+        bool trackedAsCreated = manifest.FilesCreated.Any(f => f.RelativePath.Equals(relativePath, Helpers.PathContainment.Comparison));
         bool isOriginalFile = trackedAsOverwritten || (!trackedAsCreated && File.Exists(destPath));
 
         string? preHash = null;

@@ -16,6 +16,7 @@
 
 using System.IO.Compression;
 using OptiscalerClient.Services;
+using OptiscalerClient.Services.Components;
 using OptiscalerClient.Tests;
 using Xunit;
 
@@ -47,7 +48,7 @@ public sealed class ComponentManagementServiceTests
     {
         using var fixture = new TempDirectoryFixture("component-import");
         var zip = WriteZip(fixture.Root, "safe-package", "OptiScaler/nvngx.dll", "OptiScaler/OptiScaler.ini");
-        var service = new ComponentManagementService();
+        var service = new ComponentManagementService(new ComponentServiceDependencies { AppDataRoot = fixture.Root });
 
         var version = await service.ImportCustomOptiScalerVersionAsync(zip);
 
@@ -65,8 +66,8 @@ public sealed class ComponentManagementServiceTests
         using var fixture = new TempDirectoryFixture("component-zipslip");
         var zip = WriteZip(fixture.Root, "evil-package",
             "OptiScaler/nvngx.dll", "OptiScaler/../../escaped-apptests.dll");
-        var service = new ComponentManagementService();
-        var escaped = Path.Combine(AppPaths.GetAppDataRoot(), "Cache", "escaped-apptests.dll");
+        var service = new ComponentManagementService(new ComponentServiceDependencies { AppDataRoot = fixture.Root });
+        var escaped = Path.Combine(fixture.Root, "Cache", "escaped-apptests.dll");
 
         await Assert.ThrowsAnyAsync<InvalidOperationException>(
             () => service.ImportCustomOptiScalerVersionAsync(zip));

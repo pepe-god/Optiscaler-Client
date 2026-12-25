@@ -16,6 +16,7 @@
 
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Text.RegularExpressions;
 
 namespace OptiscalerClient.Helpers
@@ -132,7 +133,25 @@ namespace OptiscalerClient.Helpers
                 return string.Compare(parsedX.Suffix, parsedY.Suffix, StringComparison.OrdinalIgnoreCase);
             }
 
-            return string.Compare(x, y, StringComparison.OrdinalIgnoreCase);
+            return string.Compare(NormalizeForEquality(x), NormalizeForEquality(y), StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static string NormalizeForEquality(string v)
+        {
+            // Canonicalize only the superficial differences ("v" prefix, leading zeros per
+            // numeric segment) while keeping malformed segments intact for the ordinal tiebreak.
+            var trimmed = v.Trim().TrimStart('v', 'V', '.');
+            var parts = trimmed.Split('.');
+            for (int i = 0; i < parts.Length; i++)
+            {
+                var p = parts[i];
+                if (p.Length > 1 && p.All(char.IsDigit))
+                {
+                    var stripped = p.TrimStart('0');
+                    parts[i] = stripped.Length == 0 ? "0" : stripped;
+                }
+            }
+            return string.Join(".", parts).ToLowerInvariant();
         }
 
         private static (List<int> Numbers, string Suffix) ExtractVersionComponents(string v)

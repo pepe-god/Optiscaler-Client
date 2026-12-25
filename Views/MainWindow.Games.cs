@@ -860,7 +860,7 @@ namespace OptiscalerClient.Views
                     return;
                 }
 
-                int srcIndex = _allGames.IndexOf(_draggedGame);
+                int srcDisplayIndex = _games.IndexOf(_draggedGame);
                 int targetIndex = _currentDropIndex;
                 var dragged = _draggedGame;
 
@@ -882,15 +882,13 @@ namespace OptiscalerClient.Views
 
                 CleanupDragState();
 
-                // Execute reorder
-                bool noOp = targetIndex < 0 || srcIndex < 0
-                            || targetIndex == srcIndex || targetIndex == srcIndex + 1;
+                // Execute reorder (translate the display insertion slot into the backing list)
+                bool noOp = targetIndex < 0 || srcDisplayIndex < 0
+                            || targetIndex == srcDisplayIndex || targetIndex == srcDisplayIndex + 1;
                 if (!noOp)
                 {
-                    _allGames.RemoveAt(srcIndex);
-                    int insertAt = Math.Clamp(targetIndex > srcIndex ? targetIndex - 1 : targetIndex,
-                                              0, _allGames.Count);
-                    _allGames.Insert(insertAt, dragged);
+                    int destDisplayIndex = targetIndex > srcDisplayIndex ? targetIndex - 1 : targetIndex;
+                    MoveGameToDisplayIndex(dragged, destDisplayIndex);
                 }
 
                 ApplyFilter(_txtSearch?.Text);
@@ -920,7 +918,7 @@ namespace OptiscalerClient.Views
             if (_isGridView) MeasureGridLayout();
             else _itemLayoutHeight = container.Bounds.Height;
 
-            _draggedGame = _allGames[itemIndex];
+            _draggedGame = _games[itemIndex];
             _isDragging = true;
             _currentDropIndex = itemIndex;
             _originalGamepadDragIndex = itemIndex;
@@ -983,27 +981,23 @@ namespace OptiscalerClient.Views
 
             if (commit && originalIndex >= 0 && finalIndex != originalIndex)
             {
-                int srcIdx = _allGames.IndexOf(gameToSave);
-                if (srcIdx >= 0)
-                {
-                    _allGames.RemoveAt(srcIdx);
-                    _allGames.Insert(finalIndex, gameToSave);
-                    _games.Move(originalIndex, finalIndex);
-
-                    var list = _isGridView ? _lstGamesGrid : _lstGames;
-                    if (list != null)
-                    {
-                        list.SelectedIndex = finalIndex;
-                        list.ScrollIntoView(finalIndex);
-
-                        Dispatcher.UIThread.Post(() =>
-                        {
-                            var newContainer = list.ContainerFromIndex(finalIndex) as ListBoxItem;
-                            newContainer?.Focus();
-                        }, DispatcherPriority.Loaded);
-                    }
-                }
+                MoveGameToDisplayIndex(gameToSave, finalIndex);
                 ApplyFilter(_txtSearch?.Text);
+                var newDisplayIndex = _games.IndexOf(gameToSave);
+                if (newDisplayIndex < 0) newDisplayIndex = finalIndex;
+
+                var list = _isGridView ? _lstGamesGrid : _lstGames;
+                if (list != null)
+                {
+                    list.SelectedIndex = newDisplayIndex;
+                    list.ScrollIntoView(newDisplayIndex);
+
+                    Dispatcher.UIThread.Post(() =>
+                    {
+                        var newContainer = list.ContainerFromIndex(newDisplayIndex) as ListBoxItem;
+                        newContainer?.Focus();
+                    }, DispatcherPriority.Loaded);
+                }
                 Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
             }
             else
@@ -1024,6 +1018,34 @@ namespace OptiscalerClient.Views
                     Dispatcher.UIThread.Post(() => ApplyEditModeToCards(true), DispatcherPriority.Loaded);
                 }
             }
+        }
+
+        /// <summary>
+        /// Moves <paramref name="game"/> to <paramref name="destDisplayIndex"/> in the visible
+        /// <see cref="_games"/> list, translating that position into the backing
+        /// <see cref="_allGames"/> order so hidden/filtered games keep their relative order.
+        /// </summary>
+        private void MoveGameToDisplayIndex(Game game, int destDisplayIndex)
+        {
+            int srcIdx = _allGames.IndexOf(game);
+            if (srcIdx < 0) return;
+
+            var others = _games.Where(g => !ReferenceEquals(g, game)).ToList();
+            int insertAt;
+            if (others.Count == 0)
+                insertAt = _allGames.Count;
+            else if (destDisplayIndex <= 0)
+                insertAt = _allGames.IndexOf(others[0]);
+            else if (destDisplayIndex >= others.Count)
+                insertAt = _allGames.IndexOf(others[^1]) + 1;
+            else
+                insertAt = _allGames.IndexOf(others[destDisplayIndex]);
+
+            if (insertAt < 0) insertAt = _allGames.Count;
+            _allGames.RemoveAt(srcIdx);
+            if (insertAt > srcIdx) insertAt--;
+            insertAt = Math.Clamp(insertAt, 0, _allGames.Count);
+            _allGames.Insert(insertAt, game);
         }
 
         public void GamepadToggleHide(int itemIndex)
@@ -1151,7 +1173,7 @@ namespace OptiscalerClient.Views
                 if (_currentDropIndex != _lastAnimatedDropIndex)
                 {
                     _lastAnimatedDropIndex = _currentDropIndex;
-                    int srcIdx = _allGames.IndexOf(_draggedGame!);
+                    int srcIdx = _games.IndexOf(_draggedGame!);
                     AnimateGridGap(srcIdx, _currentDropIndex);
                 }
             }
@@ -1170,7 +1192,7 @@ namespace OptiscalerClient.Views
                 if (_currentDropIndex != _lastAnimatedDropIndex)
                 {
                     _lastAnimatedDropIndex = _currentDropIndex;
-                    int srcIdx = _allGames.IndexOf(_draggedGame!);
+                    int srcIdx = _games.IndexOf(_draggedGame!);
                     AnimateListGap(srcIdx, _currentDropIndex);
                     PositionInsertLine(_currentDropIndex);
                 }

@@ -30,6 +30,7 @@ namespace OptiscalerClient.Views
         private bool _fsr4SwapAskEveryTime = true;
         private List<string> _fsr4SwapDefaultFileKeys = new();
         private GamepadDialogNavigationHelper? _gamepadHelper;
+        private IGamepadInputHost? _suspendedOwnerHost;
         private readonly DlssNrOnAmdService _dlssNrService = AppViewServices.CreateDlssNrService();
         private readonly DlssNrLinuxWrapperService _dlssNrLinuxWrapperService = new();
         private readonly AmdNrBridgeService _amdNrBridgeService = new();
@@ -63,6 +64,11 @@ namespace OptiscalerClient.Views
 
             this.Opened += (s, e) =>
             {
+                if (Owner is IGamepadInputHost host)
+                {
+                    _suspendedOwnerHost = host;
+                    host.SuspendInput();
+                }
                 this.Opacity = 1;
                 var rootPanel = this.FindControl<Panel>("RootPanel");
                 if (rootPanel != null)
@@ -78,6 +84,11 @@ namespace OptiscalerClient.Views
 
             this.Closed += (s, e) =>
             {
+                if (_suspendedOwnerHost != null)
+                {
+                    _suspendedOwnerHost.ResumeInput();
+                    _suspendedOwnerHost = null;
+                }
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };

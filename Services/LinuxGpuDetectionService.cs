@@ -512,12 +512,16 @@ public class LinuxGpuDetectionService : IGpuDetectionService
             if (!proc.WaitForExit(timeoutMs))
             {
                 try { proc.Kill(entireProcessTree: true); } catch { }
-                proc.WaitForExit();
+                // Bounded wait: a grandchild holding the pipes must not hang GPU detection forever.
+                try { proc.WaitForExit(5000); } catch { }
                 return null;
             }
 
+            // Bounded stream drain too: WaitForExit can return while a child still holds stdout.
+            if (!stdoutTask.Wait(2000))
+                return null;
             _ = stderrTask; // drained; value intentionally unused
-            var output = stdoutTask.GetAwaiter().GetResult();
+            var output = stdoutTask.Result;
             return readAllLines ? output : output.Split(new[] { '\r', '\n' }, StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
         }
         catch

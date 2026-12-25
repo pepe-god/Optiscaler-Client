@@ -46,7 +46,7 @@ namespace OptiscalerClient.Services
                 var url = $"https://api.github.com/repos/{repo.RepoOwner}/{repo.RepoName}/releases/latest";
                 _diagnostics.Log($"[AppUpdate] Fetching latest App version from: {url}");
 
-                var response = await HttpRetryHelper.GetWithRetryAsync(() => _httpClient, url);
+                using var response = await HttpRetryHelper.GetWithRetryAsync(() => _httpClient, url);
                 if (!response.IsSuccessStatusCode)
                 {
                     _diagnostics.Log($"[AppUpdate] API Error: {response.StatusCode} ({(int)response.StatusCode})");

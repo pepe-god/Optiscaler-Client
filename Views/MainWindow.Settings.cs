@@ -42,9 +42,8 @@ namespace OptiscalerClient.Views
             if (cmbLanguage?.SelectedItem is ComboBoxItem selectedItem)
             {
                 string? langCode = selectedItem.Tag?.ToString();
-                if (!string.IsNullOrEmpty(langCode))
+                if (!string.IsNullOrEmpty(langCode) && App.ChangeLanguage(langCode))
                 {
-                    App.ChangeLanguage(langCode);
                     _componentService.Config.Language = langCode;
                     _componentService.SaveConfiguration();
                 }
@@ -79,15 +78,16 @@ namespace OptiscalerClient.Views
             var baseDir = AppPaths.GetAppDataRoot();
             string Root(string name) => System.IO.Path.Combine(baseDir, name);
 
-            var gameFiles = new[] { Root("games.json"), Root("analysis_cache_v3.json") };
+            var gameFiles = new[] { Root("games.json"), Root(GameAnalyzerService.AnalysisCacheFileName) };
             var settingsFile = Root("config.json");
+            var uiStateFile = Root("ui-state.json");
 
             // Every component's version/release cache lives as its own top-level *.json file here
             // (releases_cache.json, fakenvapi_cache.json, streamline_releases_cache.json, ...).
             // Enumerating instead of a hardcoded list keeps this category complete as caches are
             // added; the game library and settings files are their own categories.
             var dataCacheFiles = System.IO.Directory.GetFiles(baseDir, "*.json")
-                .Where(f => f != settingsFile && !gameFiles.Contains(f))
+                .Where(f => f != settingsFile && f != uiStateFile && !gameFiles.Contains(f))
                 .ToArray();
 
             // Each category: label, files, folders, checked by default, and whether the app must close
@@ -100,7 +100,7 @@ namespace OptiscalerClient.Views
                 (GetResourceString("TxtClearCacheOptCovers", "Cover art and icons"), [], [Root("Covers"), Root("Icons")], true, false),
                 (GetResourceString("TxtClearCacheOptVersionData", "Cached version and online data"), dataCacheFiles, [], true, true),
                 (GetResourceString("TxtClearCacheOptDownloads", "Downloaded OptiScaler and extras files"), [], [Root("Cache")], true, true),
-                (GetResourceString("TxtClearCacheOptSettings", "App settings"), [settingsFile], [], false, true),
+                (GetResourceString("TxtClearCacheOptSettings", "App settings"), [settingsFile, uiStateFile], [], false, true),
             };
 
             var categorySizes = categories
@@ -141,6 +141,11 @@ namespace OptiscalerClient.Views
 
                 if (chosen.Any(c => c.NeedsRestart))
                 {
+                    if (chosen.Any(c => c.Files.Contains(settingsFile)))
+                    {
+                        _suppressConfigSaveOnClose = true;
+                        ConfigStore.PersistenceSuppressed = true;
+                    }
                     Close();
                     return;
                 }

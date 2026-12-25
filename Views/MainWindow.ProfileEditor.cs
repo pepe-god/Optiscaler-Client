@@ -114,6 +114,7 @@ namespace OptiscalerClient.Views
                 sidebarNav.Children.RemoveAt(1);
 
             _editorSectionBorders.Clear();
+            _editorSettingControls.Clear();
 
             string schemaFileName = _editorIsEasyMode ? "easy_profile_editor_schema.json" : "profile_editor_schema.json";
             // Single asset loader also treats an unreadable/corrupt file as "not found".
@@ -264,11 +265,19 @@ namespace OptiscalerClient.Views
                         var browseBtn = new Button { Content = "Browse...", Padding = new Thickness(12, 6), VerticalAlignment = Avalonia.Layout.VerticalAlignment.Stretch };
                         browseBtn.Click += async (s, e) =>
                         {
-                            var tl = TopLevel.GetTopLevel(this);
-                            if (tl != null)
+                            try
                             {
+                                var tl = TopLevel.GetTopLevel(this);
+                                if (tl == null) return;
                                 var fp = await tl.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions { Title = "Select Folder", AllowMultiple = false });
-                                if (fp.Count > 0) pathTb.Text = fp[0].Path.LocalPath;
+                                if (fp.Count == 0) return;
+                                var selectedPath = fp[0].Path.IsAbsoluteUri ? fp[0].Path.LocalPath : fp[0].TryGetLocalPath();
+                                if (!string.IsNullOrEmpty(selectedPath))
+                                    pathTb.Text = selectedPath;
+                            }
+                            catch (Exception ex)
+                            {
+                                DebugWindow.Log($"[ProfileEditor] Folder picker failed: {ex.Message}");
                             }
                         };
                         pathPanel.Children.Add(pathTb);
@@ -392,6 +401,8 @@ namespace OptiscalerClient.Views
         {
             if (sender is TextBox tb)
             {
+                // Rebuilding the controls would otherwise discard edits made since the last sync.
+                EditorFlushControlValues();
                 _editorSearchText = tb.Text?.Trim() ?? string.Empty;
                 BuildEditorSettingsUI();
             }

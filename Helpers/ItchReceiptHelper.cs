@@ -40,13 +40,27 @@ public static class ItchReceiptHelper
 
     public sealed record ReceiptInfo(string? Title, string? GameId);
 
+    /// <summary>Upper bound on the decompressed receipt: a small gzip bomb must not exhaust memory.</summary>
+    private const int MaxReceiptBytes = 256 * 1024;
+
     /// <summary>Reads the current gzip receipt. Returns null for malformed or unrelated data.</summary>
     public static ReceiptInfo? ParseNewReceipt(Stream gzipStream)
     {
         try
         {
             using var gzip = new GZipStream(gzipStream, CompressionMode.Decompress, leaveOpen: true);
-            using var document = JsonDocument.Parse(gzip);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[8192];
+            int total = 0;
+            int read;
+            while ((read = gzip.Read(chunk, 0, chunk.Length)) > 0)
+            {
+                total += read;
+                if (total > MaxReceiptBytes) return null;
+                buffer.Write(chunk, 0, read);
+            }
+            buffer.Position = 0;
+            using var document = JsonDocument.Parse(buffer);
             if (!document.RootElement.TryGetProperty("game", out var game) ||
                 game.ValueKind != JsonValueKind.Object)
                 return null;

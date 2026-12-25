@@ -46,6 +46,11 @@ public class ManageScanSourcesWindowTests
         save!.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
 
         isolated.Service.Config.ScanSources.ScanItch.Should().BeFalse();
+
+        // Verify the change actually reached disk, not just the in-memory config object.
+        var saved = System.Text.Json.JsonDocument.Parse(
+            File.ReadAllText(Path.Combine(isolated.Root, "config.json")));
+        saved.RootElement.GetProperty("ScanSources").GetProperty("ScanItch").GetBoolean().Should().BeFalse();
     }
 
     [AvaloniaFact]

@@ -74,7 +74,7 @@ public class MultiplyConverter : IValueConverter
     {
         if (value is double d && parameter is string s && double.TryParse(s, System.Globalization.NumberStyles.Any, CultureInfo.InvariantCulture, out var factor))
             return d * factor;
-        return value ?? 0.0;
+        return value is double fallback ? fallback : 0.0;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
@@ -130,8 +130,8 @@ public class WidthToCardWidthConverter : IValueConverter
 
         if (width < Threshold)
         {
-            // single column: full available width minus margins
-            return width - HorizontalGutter;
+            // single column: full available width minus margins (never negative)
+            return Math.Max(0, width - HorizontalGutter);
         }
 
         // two columns: half available width minus gutter/2

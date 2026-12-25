@@ -84,10 +84,11 @@ namespace OptiscalerClient
 
         public static string CurrentLanguage = "en";
 
-        public static void ChangeLanguage(string langCode)
+        public static bool ChangeLanguage(string langCode)
         {
             try
             {
+                if (string.IsNullOrWhiteSpace(langCode)) return false;
                 var uri = new Uri($"avares://OptiscalerClient/Languages/Strings.{langCode}.axaml");
                 var include = new ResourceInclude(new Uri("avares://OptiscalerClient/App.axaml"))
                 {
@@ -97,19 +98,29 @@ namespace OptiscalerClient
                 var dictionaries = Application.Current?.Resources.MergedDictionaries;
                 if (dictionaries != null)
                 {
-                    // In App.axaml, we only have one MergedDictionary at index 0 which is Strings.*.axaml
-                    if (dictionaries.Count > 0)
+                    // Replace only the existing Strings.*.axaml dictionary, wherever it sits,
+                    // instead of assuming index 0 (which breaks if another dictionary is added).
+                    var oldDict = dictionaries.OfType<ResourceInclude>().FirstOrDefault(d =>
+                        d.Source != null &&
+                        d.Source.AbsolutePath.Contains("/Languages/Strings.", StringComparison.OrdinalIgnoreCase));
+                    if (oldDict != null)
                     {
-                        var oldDict = dictionaries[0];
-                        dictionaries.Remove(oldDict);
+                        var index = dictionaries.IndexOf(oldDict);
+                        dictionaries.RemoveAt(index);
+                        dictionaries.Insert(index, include);
                     }
-                    dictionaries.Insert(0, include);
+                    else
+                    {
+                        dictionaries.Insert(0, include);
+                    }
                 }
                 CurrentLanguage = langCode;
+                return true;
             }
             catch (Exception ex)
             {
                 System.Diagnostics.Debug.WriteLine($"[App] Failed to change language to '{langCode}': {ex.Message}");
+                return false;
             }
         }
     }

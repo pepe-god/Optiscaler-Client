@@ -135,6 +135,65 @@ public class IniDocumentTests
         Assert.Equal("1", doc.GetValue("A", "ONE")); // first occurrence wins
     }
 
+    [Theory]
+    [InlineData("General", "Key\nInjected", "1")]
+    [InlineData("General", "Key", "1\nInjected=2")]
+    [InlineData("General]", "Key", "1")]
+    public void SetValue_RejectsLineBreakInjection(string section, string key, string value)
+    {
+        var doc = IniDocument.Parse("[General]\nKey=1\n");
+        Assert.Throws<ArgumentException>(() => doc.SetValue(section, key, value));
+    }
+
+    [Fact]
+    public void LoadAndSave_RoundTripsUtf16LeBom()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "optic-ini-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "utf16.ini");
+        try
+        {
+            var original = "\uFEFF[General]\r\nA=1\r\n";
+            var bytes = Encoding.Unicode.GetBytes(original);
+            File.WriteAllBytes(path, bytes);
+
+            var doc = IniDocument.Load(path);
+            Assert.Equal("1", doc.GetValue("General", "A"));
+            doc.SetValue("General", "A", "2");
+            doc.Save(path);
+
+            var actual = File.ReadAllBytes(path);
+            Assert.Equal(bytes.Take(2), actual.Take(2));
+            Assert.Equal("\uFEFF[General]\r\nA=2\r\n", Encoding.Unicode.GetString(actual));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    [Fact]
+    public void LoadAndSave_PreservesNonUtf8BytesInsteadOfReplacingWithReplacementChars()
+    {
+        var dir = Path.Combine(Path.GetTempPath(), "optic-ini-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        var path = Path.Combine(dir, "ansi.ini");
+        try
+        {
+            var bytes = new byte[] { (byte)'[', (byte)'G', (byte)']', (byte)'\n', (byte)'N', (byte)'=', (byte)0xE9, (byte)'\n' };
+            File.WriteAllBytes(path, bytes);
+
+            var doc = IniDocument.Load(path);
+            doc.Save(path);
+
+            Assert.Equal(bytes, File.ReadAllBytes(path));
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
     [Fact]
     public void LoadAndSave_RoundTripUtf8Bom()
     {

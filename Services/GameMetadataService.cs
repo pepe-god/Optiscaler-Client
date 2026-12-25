@@ -10,8 +10,10 @@ using OptiscalerClient.Models;
 
 namespace OptiscalerClient.Services;
 
-public class GameMetadataService
+public class GameMetadataService : IDisposable
 {
+    public void Dispose() => _httpClient.Dispose();
+
     private readonly HttpClient _httpClient;
     private readonly IDiagnosticSink _diagnostics;
     private readonly string _coversCachePath;
@@ -452,7 +454,7 @@ public class GameMetadataService
 
             _diagnostics.Log(() => $"[Cover]     GET {url}");
             var t0 = sw?.ElapsedMilliseconds ?? 0;
-            var response = await _httpClient.GetAsync(url);
+            using var response = await _httpClient.GetAsync(url);
             var t1 = sw?.ElapsedMilliseconds ?? 0;
 
             if (!response.IsSuccessStatusCode)

@@ -96,24 +96,25 @@ public static class PlatformServiceFactory
         {
             if (!Directory.Exists(path))
                 Directory.CreateDirectory(path);
-            Process.Start(new ProcessStartInfo("explorer.exe", $"\"{path}\"")
-            {
-                UseShellExecute = true
-            });
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add(path);
+            using var proc = Process.Start(psi);
         }
 
-        public void OpenUrl(string url) =>
-            Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        public void OpenUrl(string url)
+        {
+            using var proc = Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        }
 
         // /select, highlights the file itself in the resulting Explorer window instead of just
         // opening its containing folder.
         public void OpenFolderAndSelect(string filePath)
         {
             if (!File.Exists(filePath)) { OpenFolder(Path.GetDirectoryName(filePath) ?? filePath); return; }
-            Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{filePath}\"")
-            {
-                UseShellExecute = true
-            });
+            var psi = new ProcessStartInfo("explorer.exe") { UseShellExecute = false };
+            psi.ArgumentList.Add("/select,");
+            psi.ArgumentList.Add(filePath);
+            using var proc = Process.Start(psi);
         }
     }
 
@@ -142,7 +143,7 @@ public static class PlatformServiceFactory
                 {
                     var psi = new ProcessStartInfo(exe) { UseShellExecute = false };
                     psi.ArgumentList.Add(target);
-                    Process.Start(psi);
+                    using var proc = Process.Start(psi);
                     return;
                 }
                 catch (System.ComponentModel.Win32Exception) { /* try next */ }

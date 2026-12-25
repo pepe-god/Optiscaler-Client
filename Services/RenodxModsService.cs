@@ -144,7 +144,7 @@ namespace OptiscalerClient.Services
                 config.LastRenodxModsCheckTime = DateTime.UtcNow;
                 _componentService.SaveConfiguration();
 
-                var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), RawMarkdownUrl, maxRetries: 2, timeoutSeconds: 20);
+                using var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), RawMarkdownUrl, maxRetries: 2, timeoutSeconds: 20);
                 if (!response.IsSuccessStatusCode)
                 {
                     _diagnostics.Log($"[RenodxMods] Fetch failed with HTTP {(int)response.StatusCode} — keeping existing cache.");

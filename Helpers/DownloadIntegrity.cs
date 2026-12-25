@@ -107,10 +107,13 @@ public static class DownloadIntegrity
             using var doc = JsonDocument.Parse(releaseJson);
             foreach (var release in EnumerateReleases(doc.RootElement))
             {
-                if (!release.TryGetProperty("assets", out var assets)) continue;
+                if (!release.TryGetProperty("assets", out var assets) ||
+                    assets.ValueKind != JsonValueKind.Array) continue;
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (!asset.TryGetProperty("browser_download_url", out var urlProp)) continue;
+                    if (asset.ValueKind != JsonValueKind.Object) continue;
+                    if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
+                        urlProp.ValueKind != JsonValueKind.String) continue;
                     var assetUrl = urlProp.GetString();
                     if (!string.Equals(assetUrl, downloadUrl, StringComparison.OrdinalIgnoreCase))
                         continue;
@@ -122,7 +125,8 @@ public static class DownloadIntegrity
                         : null;
 
                     string? hash = null;
-                    if (asset.TryGetProperty("digest", out var digestProp))
+                    if (asset.TryGetProperty("digest", out var digestProp) &&
+                        digestProp.ValueKind == JsonValueKind.String)
                     {
                         var digest = digestProp.GetString();
                         const string sha256Prefix = "sha256:";
@@ -135,7 +139,7 @@ public static class DownloadIntegrity
                 }
             }
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             // A malformed response must not be treated as a valid checksum source.
         }
@@ -155,23 +159,32 @@ public static class DownloadIntegrity
             using var doc = JsonDocument.Parse(releaseJson);
             foreach (var release in EnumerateReleases(doc.RootElement))
             {
-                if (!release.TryGetProperty("assets", out var assets)) continue;
+                if (!release.TryGetProperty("assets", out var assets) ||
+                    assets.ValueKind != JsonValueKind.Array) continue;
 
                 string? assetName = null;
                 foreach (var asset in assets.EnumerateArray())
                 {
-                    if (!asset.TryGetProperty("browser_download_url", out var urlProp)) continue;
+                    if (asset.ValueKind != JsonValueKind.Object) continue;
+                    if (!asset.TryGetProperty("browser_download_url", out var urlProp) ||
+                        urlProp.ValueKind != JsonValueKind.String) continue;
                     if (!string.Equals(urlProp.GetString(), downloadUrl, StringComparison.OrdinalIgnoreCase))
                         continue;
-                    assetName = asset.TryGetProperty("name", out var nameProp) ? nameProp.GetString() : null;
+                    assetName = asset.TryGetProperty("name", out var nameProp) &&
+                                nameProp.ValueKind == JsonValueKind.String
+                        ? nameProp.GetString()
+                        : null;
                     break;
                 }
                 if (string.IsNullOrEmpty(assetName)) continue;
 
                 foreach (var asset in assets.EnumerateArray())
                 {
+                    if (asset.ValueKind != JsonValueKind.Object) continue;
                     if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp))
+                        !asset.TryGetProperty("browser_download_url", out var urlProp) ||
+                        nameProp.ValueKind != JsonValueKind.String ||
+                        urlProp.ValueKind != JsonValueKind.String)
                         continue;
                     var name = nameProp.GetString() ?? "";
                     var url = urlProp.GetString();
@@ -187,7 +200,7 @@ public static class DownloadIntegrity
                 }
             }
         }
-        catch (JsonException)
+        catch (Exception ex) when (ex is JsonException or InvalidOperationException)
         {
             // Malformed metadata yields no sidecar, never a fabricated checksum.
         }

@@ -48,10 +48,17 @@ public class TransactionJournal : ITransactionJournal
 {
     private readonly IDiagnosticSink _diagnostics = AppServices.Diagnostics;
 
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+    private static readonly StringComparison PathComparison = OperatingSystem.IsWindows()
+        ? StringComparison.OrdinalIgnoreCase
+        : StringComparison.Ordinal;
+
     private readonly string _gameDir;
     private readonly string _stagingDir;
-    private readonly Dictionary<string, JournaledFile> _files = new(StringComparer.OrdinalIgnoreCase);
-    private readonly Dictionary<string, JournaledDirectory> _directories = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, JournaledFile> _files = new(PathComparer);
+    private readonly Dictionary<string, JournaledDirectory> _directories = new(PathComparer);
     private IReadOnlyList<string> _failedPaths = Array.Empty<string>();
 
     public TransactionJournal(string gameDir, IDiagnosticSink? diagnostics = null)
@@ -92,7 +99,7 @@ public class TransactionJournal : ITransactionJournal
         var current = Path.GetFullPath(directoryPath)
             .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
 
-        while (IsWithinGameDirectory(current) && !string.Equals(current, _gameDir, StringComparison.OrdinalIgnoreCase))
+        while (IsWithinGameDirectory(current) && !string.Equals(current, _gameDir, PathComparison))
         {
             var relativePath = Path.GetRelativePath(_gameDir, current);
             if (!_directories.ContainsKey(relativePath))
@@ -206,7 +213,7 @@ public class TransactionJournal : ITransactionJournal
     private string GetGamePath(string relativePath)
     {
         var path = Path.GetFullPath(Path.Combine(_gameDir, relativePath));
-        if (!IsWithinGameDirectory(path) && !string.Equals(path, _gameDir, StringComparison.OrdinalIgnoreCase))
+        if (!IsWithinGameDirectory(path) && !string.Equals(path, _gameDir, PathComparison))
             throw new InvalidOperationException("The transaction path escapes the game directory.");
         return path;
     }

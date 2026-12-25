@@ -60,17 +60,31 @@ namespace OptiscalerClient.Helpers
                     // falsely open the frame-generation gate for a clean game.
                     AttributesToSkip = FileAttributes.ReparsePoint
                 };
-                return Directory.EnumerateFiles(root, "*.vdf", options).Any(vdf =>
+                foreach (var vdf in Directory.EnumerateFiles(root, "*.vdf", options))
                 {
-                    var text = File.ReadAllText(vdf);
-                    return text.Contains("anticheat", StringComparison.OrdinalIgnoreCase) ||
-                           text.Contains("anti-cheat", StringComparison.OrdinalIgnoreCase) ||
-                           text.Contains("battleye", StringComparison.OrdinalIgnoreCase);
-                });
+                    string text;
+                    try
+                    {
+                        text = File.ReadAllText(vdf);
+                    }
+                    catch
+                    {
+                        // A script we cannot read might be the anti-cheat declaration: fail closed
+                        // instead of letting one locked/unreadable .vdf open the safety gate.
+                        return true;
+                    }
+
+                    if (text.Contains("anticheat", StringComparison.OrdinalIgnoreCase) ||
+                        text.Contains("anti-cheat", StringComparison.OrdinalIgnoreCase) ||
+                        text.Contains("battleye", StringComparison.OrdinalIgnoreCase))
+                        return true;
+                }
+                return false;
             }
             catch
             {
-                return false;
+                // Enumeration failure must not be mistaken for "no anti-cheat present".
+                return true;
             }
         }
 
@@ -86,12 +100,16 @@ namespace OptiscalerClient.Helpers
                     IgnoreInaccessible = true,
                     AttributesToSkip = FileAttributes.ReparsePoint
                 };
-                return Directory.EnumerateFiles(root, "*", options).Any(f => IsAntiCheatFile(Path.GetFileName(f)))
-                       || DeclaredInSteamScript(root);
+                foreach (var f in Directory.EnumerateFiles(root, "*", options))
+                {
+                    if (IsAntiCheatFile(Path.GetFileName(f))) return true;
+                }
+                return DeclaredInSteamScript(root);
             }
             catch
             {
-                return false;
+                // Fail closed: an incomplete scan must not report a protected game as clean.
+                return true;
             }
         }
     }

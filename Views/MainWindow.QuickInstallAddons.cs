@@ -264,7 +264,7 @@ namespace OptiscalerClient.Views
             // Refresh UI
             RefreshGameLists();
 
-            _persistenceService.SaveGames(_games);
+            _persistenceService.SaveGames(_allGames);
 
             // Final toast: report what was installed
             var parts = new System.Collections.Generic.List<string> { $"OptiScaler {versionToInstall}" };
@@ -306,8 +306,11 @@ namespace OptiscalerClient.Views
 
                     if (result)
                     {
-                        _games.Remove(game);
-                        _persistenceService.SaveGames(_games);
+                        _allGames.Remove(game);
+                        ApplyFilter(_txtSearch?.Text);
+                        _persistenceService.SaveGames(_allGames);
+                        RefreshGameLists();
+                        UpdateEmptyLibraryState();
                     }
                 }
             }

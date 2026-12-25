@@ -57,7 +57,10 @@ namespace OptiscalerClient.Helpers
                 {
                     var resp = await getClient().GetAsync(url, cts.Token);
                     if ((int)resp.StatusCode == 403)
+                    {
+                        resp.Dispose();
                         throw new GitHubRateLimitException();
+                    }
                     return resp;
                 }
                 catch (GitHubRateLimitException)

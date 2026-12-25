@@ -70,7 +70,10 @@ public static class Fsr4VariantHelper
 
     /// <summary>Newest version in the list, skipping SDK INT8 builds the GPU cannot run.</summary>
     public static string? GetLatestExtrasVersion(IEnumerable<string> versions, GpuInfo? gpu) =>
-        versions.FirstOrDefault(v => !IsSdkInt8Extras(v) || GpuSelectionHelper.SupportsFsr4SdkInt8(gpu));
+        versions
+            .Where(v => !IsSdkInt8Extras(v) || GpuSelectionHelper.SupportsFsr4SdkInt8(gpu))
+            .OrderByDescending(v => v, VersionComparer.Instance)
+            .FirstOrDefault();
 
     /// <summary>
     /// Automatic pick: newest usable build, or the tested INT8 build on RDNA2 cards without SDK

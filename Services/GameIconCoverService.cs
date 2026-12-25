@@ -90,9 +90,21 @@ public sealed partial class GameIconCoverService
     private static void SavePng(SKBitmap bitmap, string path)
     {
         using var data = bitmap.Encode(SKEncodedImageFormat.Png, 100);
-        var tmp = path + ".tmp";
-        using (var file = File.Create(tmp)) data.SaveTo(file);
-        File.Move(tmp, path, overwrite: true);
+        var fullPath = Path.GetFullPath(path);
+        var dir = Path.GetDirectoryName(fullPath) ?? ".";
+        Directory.CreateDirectory(dir);
+        // Unique temp name so parallel cover generation for the same game can't clobber
+        // each other's half-written file.
+        var tmp = Path.Combine(dir, $".{Path.GetFileName(fullPath)}.{Guid.NewGuid():N}.tmp");
+        try
+        {
+            using (var file = File.Create(tmp)) data.SaveTo(file);
+            File.Move(tmp, fullPath, overwrite: true);
+        }
+        finally
+        {
+            try { if (File.Exists(tmp)) File.Delete(tmp); } catch { /* best effort */ }
+        }
     }
 
     // ───────────────────────── Composition ─────────────────────────

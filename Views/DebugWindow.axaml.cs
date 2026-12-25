@@ -46,36 +46,40 @@ namespace OptiscalerClient.Views
 
         public static void Log(string message)
         {
-            if (_instance == null) return;
+            var instance = _instance;
+            if (instance == null) return;
 
             Dispatcher.UIThread.Post(() =>
             {
-                var txtLogs = _instance.FindControl<SelectableTextBlock>("TxtLogs");
-                var scroll = _instance.FindControl<ScrollViewer>("LogScrollViewer");
+                // The window may have closed (or been replaced) before this queued callback ran.
+                if (!ReferenceEquals(_instance, instance)) return;
+
+                var txtLogs = instance.FindControl<SelectableTextBlock>("TxtLogs");
+                var scroll = instance.FindControl<ScrollViewer>("LogScrollViewer");
 
                 if (txtLogs != null)
                 {
                     string timestamp = DateTime.Now.ToString("HH:mm:ss.fff");
                     string line = $"[{timestamp}] {message}{Environment.NewLine}";
-                    _instance._logContent.Append(line);
-                    _instance._lineLengths.Enqueue(line.Length);
+                    instance._logContent.Append(line);
+                    instance._lineLengths.Enqueue(line.Length);
 
-                    while (_instance._lineLengths.Count > MaxLogLines)
+                    while (instance._lineLengths.Count > MaxLogLines)
                     {
-                        var trimLength = _instance._lineLengths.Dequeue();
-                        if (_instance._logContent.Length >= trimLength)
+                        var trimLength = instance._lineLengths.Dequeue();
+                        if (instance._logContent.Length >= trimLength)
                         {
-                            _instance._logContent.Remove(0, trimLength);
+                            instance._logContent.Remove(0, trimLength);
                         }
                         else
                         {
-                            _instance._logContent.Clear();
-                            _instance._lineLengths.Clear();
+                            instance._logContent.Clear();
+                            instance._lineLengths.Clear();
                             break;
                         }
                     }
 
-                    txtLogs.Text = _instance._logContent.ToString();
+                    txtLogs.Text = instance._logContent.ToString();
 
                     if (scroll != null) scroll.ScrollToEnd();
                 }

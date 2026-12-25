@@ -56,7 +56,15 @@ public sealed class ReleaseDownloader : IReleaseDownloader
 
     public string CacheRootPath => _cacheDir;
 
-    public string GetCachePath(string version) => Path.Combine(_cacheDir, SanitizeVersionName(version));
+    public string GetCachePath(string version)
+    {
+        var segment = SanitizeVersionName(version);
+        var rootFull = PathContainment.GetFullRoot(_cacheDir);
+        var resolved = Path.GetFullPath(Path.Combine(rootFull, segment));
+        if (!PathContainment.IsUnderRoot(rootFull, resolved, allowRoot: false))
+            throw new ArgumentException("Version resolves outside the cache directory.", nameof(version));
+        return resolved;
+    }
 
     public string GetCachedAssetPath(string version) => Path.Combine(GetCachePath(version), _policy.CacheFileName);
 
@@ -164,10 +172,19 @@ public sealed class ReleaseDownloader : IReleaseDownloader
 
     private static string SanitizeVersionName(string name)
     {
+        if (string.IsNullOrWhiteSpace(name))
+            throw new ArgumentException("A version name is required.", nameof(name));
+        if (name.Contains('/') || name.Contains('\\'))
+            throw new ArgumentException("Version names cannot contain path separators.", nameof(name));
+
         var invalid = Path.GetInvalidFileNameChars();
         var sb = new System.Text.StringBuilder(name.Length);
         foreach (var c in name)
             sb.Append(invalid.Contains(c) ? '_' : c);
-        return sb.ToString();
+
+        var sanitized = sb.ToString().Trim();
+        if (sanitized.Length == 0 || sanitized is "." or "..")
+            throw new ArgumentException("Invalid version name.", nameof(name));
+        return sanitized;
     }
 }

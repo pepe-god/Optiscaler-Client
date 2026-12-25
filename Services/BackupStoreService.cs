@@ -332,7 +332,8 @@ namespace OptiscalerClient.Services
             }
 
             // Collect all backup file relative paths (union of both v1 and v2 tracking)
-            var filesToCopy = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var filesToCopy = new HashSet<string>(
+                OperatingSystem.IsWindows() ? StringComparer.OrdinalIgnoreCase : StringComparer.Ordinal);
             foreach (var f in manifest.BackedUpFiles)
                 filesToCopy.Add(f);
             foreach (var f in manifest.FilesOverwritten)

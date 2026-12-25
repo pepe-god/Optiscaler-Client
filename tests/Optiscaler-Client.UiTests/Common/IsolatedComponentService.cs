@@ -38,11 +38,6 @@ internal sealed class IsolatedComponentService : IDisposable
             AppDataRoot = Root
         });
 
-        // A fresh config uses NaN for the unsaved window position, which System.Text.Json refuses
-        // to serialize. Saving a window-position state is not what these tests exercise, so give
-        // the isolated config finite values and let ConfigStore.Save succeed.
-        Service.Config.WindowLeft = 0;
-        Service.Config.WindowTop = 0;
     }
 
     public void Dispose()

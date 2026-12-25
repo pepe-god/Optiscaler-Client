@@ -125,7 +125,7 @@ namespace OptiscalerClient.Views
             string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
             try
             {
-                var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
+                using var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
                 metadataService.DeleteSentinel(appIdKey);
                 metadataService.DeleteCoverCache(appIdKey);
                 if (!string.IsNullOrEmpty(_game.Name) && !string.Equals(_game.Name, appIdKey, StringComparison.OrdinalIgnoreCase))
@@ -171,7 +171,7 @@ namespace OptiscalerClient.Views
             _pendingCoverPath = null;
 
             string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
-            var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
+            using var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
             try
             {
                 metadataService.DeleteCoverCache(appIdKey);
@@ -283,7 +283,7 @@ namespace OptiscalerClient.Views
                 string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
                 try
                 {
-                    var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
+                    using var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
                     metadataService.DeleteSentinel(appIdKey);
                     metadataService.DeleteSentinel(newName);
                 }

@@ -76,7 +76,7 @@ public sealed class ReleaseCatalog : IReleaseCatalog
         try
         {
             var url = $"https://api.github.com/repos/{_policy.Owner}/{_policy.Repo}/releases?per_page=30";
-            var response = await GetWithRetryAsync(_httpClient, url);
+            using var response = await GetWithRetryAsync(_httpClient, url);
             _log.Log($"[{_policy.Label}] GET {url} -> HTTP {(int)response.StatusCode}");
             response.EnsureSuccessStatusCode();
 

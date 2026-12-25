@@ -73,6 +73,7 @@ namespace OptiscalerClient.Views
 
         private void SaveWindowState()
         {
+            if (_suppressConfigSaveOnClose) return;
             try
             {
                 var config = _componentService.Config;

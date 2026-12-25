@@ -227,20 +227,21 @@ namespace OptiscalerClient.Views
             var topLevel = TopLevel.GetTopLevel(this);
             if (topLevel == null) return;
 
-            var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
-            {
-                Title = "Export profile as OptiScaler.ini",
-                SuggestedFileName = "OptiScaler.ini",
-                DefaultExtension = "ini",
-                FileTypeChoices = new[]
-                {
-                    new FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } }
-                }
-            });
-
-            if (file == null) return;
             try
             {
+                var file = await topLevel.StorageProvider.SaveFilePickerAsync(new FilePickerSaveOptions
+                {
+                    Title = "Export profile as OptiScaler.ini",
+                    SuggestedFileName = "OptiScaler.ini",
+                    DefaultExtension = "ini",
+                    FileTypeChoices = new[]
+                    {
+                        new FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } }
+                    }
+                });
+
+                if (file == null) return;
+
                 var templatePath = System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "assets", "OptiScaler_example.ini");
                 var iniContent = _profileService.GenerateOptiScalerIni(_selectedProfileView, templatePath);
                 await using var stream = await file.OpenWriteAsync();
@@ -249,7 +250,11 @@ namespace OptiscalerClient.Views
             }
             catch (Exception ex)
             {
-                await new ConfirmDialog(this, "Export Error", $"Failed to export profile: {ex.Message}").ShowDialog<object>(this);
+                try
+                {
+                    await new ConfirmDialog(this, "Export Error", $"Failed to export profile: {ex.Message}").ShowDialog<object>(this);
+                }
+                catch { DebugWindow.Log($"[MainWindow] Failed to show export error: {ex.Message}"); }
             }
         }
 
@@ -273,43 +278,57 @@ namespace OptiscalerClient.Views
             var topLevel = TopLevel.GetTopLevel(this);
             if (topLevel == null) return;
 
-            var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Import OptiScaler .ini",
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } },
-                    new FilePickerFileType("All files")  { Patterns = new[] { "*.*" } }
-                }
-            });
-
-            if (files.Count == 0) return;
-
-            var path = files[0].Path.LocalPath;
-            Dictionary<string, Dictionary<string, string>> iniSettings;
             try
             {
-                iniSettings = ParseIniFile(path);
+                var files = await topLevel.StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
+                {
+                    Title = "Import OptiScaler .ini",
+                    AllowMultiple = false,
+                    FileTypeFilter = new[]
+                    {
+                        new FilePickerFileType("INI files") { Patterns = new[] { "*.ini" } },
+                        new FilePickerFileType("All files")  { Patterns = new[] { "*.*" } }
+                    }
+                });
+
+                if (files.Count == 0) return;
+
+                var path = files[0].Path.IsAbsoluteUri ? files[0].Path.LocalPath : files[0].TryGetLocalPath();
+                if (string.IsNullOrEmpty(path)) return;
+
+                Dictionary<string, Dictionary<string, string>> iniSettings;
+                try
+                {
+                    iniSettings = ParseIniFile(path);
+                }
+                catch (Exception ex)
+                {
+                    await new ConfirmDialog(this, "Import Failed", $"Could not read the file:\n{ex.Message}", isAlert: true).ShowDialog<object>(this);
+                    return;
+                }
+
+                if (iniSettings.Count == 0)
+                {
+                    await new ConfirmDialog(this, "Import Failed", "The selected file contains no recognisable sections.", isAlert: true).ShowDialog<object>(this);
+                    return;
+                }
+
+                // Pre-populate a new profile and let the user set name/description in the editor
+                var profile = OptiScalerProfile.CreateEmpty();
+                profile.Name = System.IO.Path.GetFileNameWithoutExtension(path);
+                profile.Description = $"Imported from {System.IO.Path.GetFileName(path)}";
+                profile.IniSettings = iniSettings;
+                OpenProfileEditor(profile, isNewProfile: true);
             }
             catch (Exception ex)
             {
-                await new ConfirmDialog(this, "Import Failed", $"Could not read the file:\n{ex.Message}", isAlert: true).ShowDialog<object>(this);
-                return;
+                DebugWindow.Log($"[MainWindow] Import profile failed: {ex.Message}");
+                try
+                {
+                    await new ConfirmDialog(this, "Import Failed", $"Could not import the profile:\n{ex.Message}", isAlert: true).ShowDialog<object>(this);
+                }
+                catch { }
             }
-
-            if (iniSettings.Count == 0)
-            {
-                await new ConfirmDialog(this, "Import Failed", "The selected file contains no recognisable sections.", isAlert: true).ShowDialog<object>(this);
-                return;
-            }
-
-            // Pre-populate a new profile and let the user set name/description in the editor
-            var profile = OptiScalerProfile.CreateEmpty();
-            profile.Name = System.IO.Path.GetFileNameWithoutExtension(path);
-            profile.Description = $"Imported from {System.IO.Path.GetFileName(path)}";
-            profile.IniSettings = iniSettings;
-            OpenProfileEditor(profile, isNewProfile: true);
         }
 
         /// <summary>

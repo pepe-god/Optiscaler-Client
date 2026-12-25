@@ -62,7 +62,9 @@ namespace OptiscalerClient.Services
         private static List<(CompatibilityListEntry Entry, HashSet<string> Tokens)> _tokenizedEntries = new();
         private static bool _loadedFromDisk;
         private static readonly object _lock = new();
+        private static readonly object _refreshGate = new();
         private static int _refreshInProgress;
+        private static TaskCompletionSource? _refreshCompletion;
 
         /// <summary>
         /// Whether a refresh of the unified Compatibility List is currently fetching/parsing the
@@ -175,6 +177,23 @@ namespace OptiscalerClient.Services
         /// </summary>
         public async Task CheckForUpdatesAsync()
         {
+            // A second caller must wait for the refresh already in progress before consulting the
+            // cooldown: the first caller stamps LastCompatListCheckTime before fetching, so a
+            // cooldown check first would let the second caller return stale data immediately.
+            TaskCompletionSource? waitFor;
+            lock (_refreshGate)
+            {
+                waitFor = _refreshInProgress != 0
+                    ? _refreshCompletion ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously)
+                    : null;
+            }
+            if (waitFor != null)
+            {
+                _diagnostics.Log("[CompatList] Refresh already in progress — waiting for it.");
+                await waitFor.Task;
+                return;
+            }
+
             var config = _componentService.Config;
             var lastCheck = config.LastCompatListCheckTime;
             bool hasUsableCache;
@@ -185,23 +204,37 @@ namespace OptiscalerClient.Services
                 return;
             }
 
-            // A second caller should reuse the result of the refresh already in progress rather
-            // than issuing another request for the same global list.
-            if (System.Threading.Interlocked.CompareExchange(ref _refreshInProgress, 1, 0) != 0)
+            // Re-check the gate atomically after the cooldown check: another caller may have
+            // started a refresh in the meantime.
+            TaskCompletionSource? waitForSecond = null;
+            lock (_refreshGate)
             {
-                _diagnostics.Log("[CompatList] Refresh already in progress — reusing it.");
+                if (_refreshInProgress != 0)
+                {
+                    waitForSecond = _refreshCompletion ??= new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+                else
+                {
+                    _refreshInProgress = 1;
+                    _refreshCompletion = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+                }
+            }
+            if (waitForSecond != null)
+            {
+                _diagnostics.Log("[CompatList] Refresh already in progress — waiting for it.");
+                await waitForSecond.Task;
                 return;
             }
 
-            RefreshStarted?.Invoke(null, EventArgs.Empty);
-
             try
             {
+                RefreshStarted?.Invoke(null, EventArgs.Empty);
+
                 // Recorded before the request so a failed attempt doesn't retry on every launch.
                 config.LastCompatListCheckTime = DateTime.UtcNow;
                 _componentService.SaveConfiguration();
 
-                var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), RawMarkdownUrl, maxRetries: 2, timeoutSeconds: 20);
+                using var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), RawMarkdownUrl, maxRetries: 2, timeoutSeconds: 20);
                 if (!response.IsSuccessStatusCode)
                 {
                     _diagnostics.Log($"[CompatList] Fetch failed with HTTP {(int)response.StatusCode} — keeping existing cache.");
@@ -235,8 +268,16 @@ namespace OptiscalerClient.Services
             }
             finally
             {
-                System.Threading.Volatile.Write(ref _refreshInProgress, 0);
-                RefreshCompleted?.Invoke(null, EventArgs.Empty);
+                TaskCompletionSource? completion;
+                lock (_refreshGate)
+                {
+                    System.Threading.Volatile.Write(ref _refreshInProgress, 0);
+                    completion = _refreshCompletion;
+                    _refreshCompletion = null;
+                }
+                try { RefreshCompleted?.Invoke(null, EventArgs.Empty); }
+                catch (Exception ex) { _diagnostics.Log($"[CompatList] RefreshCompleted handler failed: {ex.Message}"); }
+                completion?.TrySetResult();
             }
         }
 
@@ -268,7 +309,7 @@ namespace OptiscalerClient.Services
 
             try
             {
-                var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), rawUrl, maxRetries: 1, timeoutSeconds: 15);
+                using var response = await GetWithRetryNoRateLimitAsync(() => NetworkService.GetHttpClient(), rawUrl, maxRetries: 1, timeoutSeconds: 15);
                 if (!response.IsSuccessStatusCode)
                 {
                     _diagnostics.Log($"[CompatList] No individual wiki page for '{slug}' (HTTP {(int)response.StatusCode}).");

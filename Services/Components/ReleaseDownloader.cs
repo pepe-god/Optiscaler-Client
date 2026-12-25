@@ -96,7 +96,7 @@ public sealed class ReleaseDownloader : IReleaseDownloader
                 {
                     using var client = _networkClients.CreateClient(
                         TimeSpan.FromSeconds(15), "OptiscalerClient/1.0");
-                    var resp = await GetWithRetryAsync(() => client, sidecar.Value.Url,
+                    using var resp = await GetWithRetryAsync(() => client, sidecar.Value.Url,
                         maxRetries: 1, timeoutSeconds: 15);
                     if (resp.IsSuccessStatusCode)
                     {

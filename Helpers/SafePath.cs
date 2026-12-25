@@ -61,12 +61,28 @@ public static class SafePath
     {
         if (string.IsNullOrWhiteSpace(relativePath))
             return false;
-        if (relativePath.Contains("../", StringComparison.Ordinal) ||
-            relativePath.Contains("..\\", StringComparison.Ordinal))
-            return false;
 
-        return TryResolveUnderRoot(
-            Path.Combine(Path.GetTempPath(), "optic-relative-path-probe"), relativePath, out _);
+        // Reject any "." / ".." segment lexically (both separators). Otherwise "sub/.." or "."
+        // resolves to the root directory itself and is accepted by the containment check, which
+        // would let a manifest point at the game folder itself.
+        foreach (var segment in relativePath.Split('/', '\\'))
+        {
+            if (segment is "." or "..")
+                return false;
+        }
+
+        try
+        {
+            PathContainment.ResolveUnderRoot(
+                Path.Combine(Path.GetTempPath(), "optic-relative-path-probe"),
+                relativePath,
+                allowRoot: false);
+            return true;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 
     /// <summary>

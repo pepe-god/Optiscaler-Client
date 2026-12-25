@@ -44,20 +44,26 @@ public class ItchScanner : GameScannerBase
     {
     }
 
+    // Filesystem paths are case-insensitive on Windows only; on Linux "/Games/A" and "/games/a"
+    // are distinct folders and must not collapse into one.
+    private static readonly StringComparer PathComparer = OperatingSystem.IsWindows()
+        ? StringComparer.OrdinalIgnoreCase
+        : StringComparer.Ordinal;
+
     /// <summary>Injectable seam for tests and callers that already know the locations.</summary>
     public ItchScanner(IEnumerable<string> installLocations)
     {
         ArgumentNullException.ThrowIfNull(installLocations);
         _installLocations = installLocations
             .Where(location => !string.IsNullOrWhiteSpace(location))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(PathComparer)
             .ToArray();
     }
 
     protected override List<Game> ScanCore(CancellationToken cancellationToken)
     {
         var games = new List<Game>();
-        var seenFolders = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var seenFolders = new HashSet<string>(PathComparer);
 
         foreach (var installLocation in _installLocations)
         {
@@ -207,7 +213,7 @@ public class ItchScanner : GameScannerBase
 
         return locations
             .Where(location => !string.IsNullOrWhiteSpace(location))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .Distinct(PathComparer)
             .ToArray();
     }
 
@@ -238,6 +244,6 @@ public class ItchScanner : GameScannerBase
             }
         }
 
-        return roots.Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+        return roots.Distinct(PathComparer).ToArray();
     }
 }

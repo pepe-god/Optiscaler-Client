@@ -95,14 +95,19 @@ public static class HeroicLibraryHelper
             if (entry.IsDlc || !string.Equals(entry.OsPlatform, "windows", StringComparison.OrdinalIgnoreCase))
                 continue;
 
-            var name = entry.Title ?? Path.GetFileName(Path.TrimEndingDirectorySeparator(entry.InstallPath));
+            var installPath = entry.InstallPath ?? string.Empty;
+            var name = !string.IsNullOrWhiteSpace(entry.Title)
+                ? entry.Title
+                : string.IsNullOrEmpty(installPath)
+                    ? null
+                    : Path.GetFileName(Path.TrimEndingDirectorySeparator(installPath));
             if (string.IsNullOrEmpty(name)) continue;
 
             games.Add(new Game
             {
-                AppId = entry.AppId,
+                AppId = entry.AppId ?? string.Empty,
                 Name = name,
-                InstallPath = entry.InstallPath,
+                InstallPath = installPath,
                 Platform = entry.Platform
             });
         }

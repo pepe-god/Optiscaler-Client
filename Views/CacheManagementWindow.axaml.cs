@@ -34,6 +34,7 @@ namespace OptiscalerClient.Views
         private string _currentFsr4Variant = "fsr4-int8";   // "fsr4-int8"   | "fsr4-fp8"
         private string _currentDlssTab     = "dlss-mirror"; // "dlss-mirror" | "dlss-custom"
         private GamepadDialogNavigationHelper? _gamepadHelper;
+        private IGamepadInputHost? _suspendedOwnerHost;
 
         GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
 
@@ -59,6 +60,11 @@ namespace OptiscalerClient.Views
 
             this.Opened += (s, e) =>
             {
+                if (Owner is IGamepadInputHost host)
+                {
+                    _suspendedOwnerHost = host;
+                    host.SuspendInput();
+                }
                 this.Opacity = 1;
                 var rootPanel = this.FindControl<Panel>("RootPanel");
                 if (rootPanel != null)
@@ -79,6 +85,11 @@ namespace OptiscalerClient.Views
 
             this.Closed += (s, e) =>
             {
+                if (_suspendedOwnerHost != null)
+                {
+                    _suspendedOwnerHost.ResumeInput();
+                    _suspendedOwnerHost = null;
+                }
                 if (_gamepadHelper != null)
                     _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
                 _gamepadHelper?.Dispose();
@@ -176,6 +187,11 @@ namespace OptiscalerClient.Views
 
             this.Opened += (s, e) =>
             {
+                if (Owner is IGamepadInputHost host)
+                {
+                    _suspendedOwnerHost = host;
+                    host.SuspendInput();
+                }
                 this.Opacity = 1;
                 var rootPanel = this.FindControl<Panel>("RootPanel");
                 if (rootPanel != null)
@@ -196,6 +212,11 @@ namespace OptiscalerClient.Views
 
             this.Closed += (s, e) =>
             {
+                if (_suspendedOwnerHost != null)
+                {
+                    _suspendedOwnerHost.ResumeInput();
+                    _suspendedOwnerHost = null;
+                }
                 if (_gamepadHelper != null)
                     _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
                 _gamepadHelper?.Dispose();

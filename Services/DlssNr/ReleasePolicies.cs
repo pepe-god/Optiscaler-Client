@@ -83,7 +83,7 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
             try
             {
                 var apiUrl = $"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{prefix}{release.Version}";
-                var resp = await getAsync(apiUrl, 2, 15);
+                using var resp = await getAsync(apiUrl, 2, 15);
                 if (!resp.IsSuccessStatusCode) continue;
 
                 using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
@@ -101,7 +101,7 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
                         !(name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || !name.Contains('.')))
                         continue;
 
-                    var checksumResp = await getAsync(assetUrl, 1, 15);
+                    using var checksumResp = await getAsync(assetUrl, 1, 15);
                     if (!checksumResp.IsSuccessStatusCode) continue;
                     var sha256 = ChecksumFileParser.FindSha256(
                         await checksumResp.Content.ReadAsStringAsync(), release.AssetName);
@@ -174,7 +174,7 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
         try
         {
             var apiUrl = $"https://api.github.com/repos/{Owner}/{Repo}/releases/tags/{release.Version}";
-            var resp = await getAsync(apiUrl, 2, 15);
+            using var resp = await getAsync(apiUrl, 2, 15);
             if (!resp.IsSuccessStatusCode) return null;
 
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
@@ -191,7 +191,7 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
                     !string.Equals(name, AssetName + ".sha256", StringComparison.OrdinalIgnoreCase))
                     continue;
 
-                var sumResp = await getAsync(assetUrl, 1, 15);
+                using var sumResp = await getAsync(assetUrl, 1, 15);
                 if (!sumResp.IsSuccessStatusCode) continue;
                 var text = await sumResp.Content.ReadAsStringAsync();
                 // Sidecar format is "<hash>  <filename>" (verified against the real asset in this

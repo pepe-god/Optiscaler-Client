@@ -59,6 +59,7 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
     /// background right after the window opens) and reused.</summary>
     private readonly Dictionary<string, FrameGenerationCapabilities> _fgCapabilitiesCache = new();
     private BulkGamepadNavigationHelper? _gamepadHelper;
+    private IGamepadInputHost? _suspendedOwnerHost;
 
     GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
 
@@ -234,6 +235,11 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
 
         this.Opened += (s, e) =>
         {
+            if (Owner is IGamepadInputHost host)
+            {
+                _suspendedOwnerHost = host;
+                host.SuspendInput();
+            }
             if (_gamepadHelper == null)
             {
                 _gamepadHelper = new BulkGamepadNavigationHelper(this, this.FindControl<ScrollViewer>("GamesScrollViewer"));
@@ -250,8 +256,20 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
                 GpuSelectionHelper.GetPreferredGpu(_gpuService, _componentService.Config.DefaultGpuId));
         };
 
+        this.Closing += (s, e) =>
+        {
+            // The orchestrator has no cancellation path and may still show dialogs owned by
+            // this window; keep it open until the batch finishes instead of crashing later.
+            if (_isInstalling) e.Cancel = true;
+        };
+
         this.Closed += (s, e) =>
         {
+            if (_suspendedOwnerHost != null)
+            {
+                _suspendedOwnerHost.ResumeInput();
+                _suspendedOwnerHost = null;
+            }
             if (_gamepadHelper != null)
                 _gamepadHelper.GamepadModeActiveChanged -= OnGamepadModeActiveChanged;
             _gamepadHelper?.Dispose();
@@ -289,17 +307,33 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
 
     private async void BtnInstall_Click(object? sender, RoutedEventArgs e)
     {
-        var progress = new Progress<BulkProgress>(p => Dispatcher.UIThread.Post(() =>
+        try
         {
-            if (p.Completed == p.Total && p.Percent >= 100) return;
-            var status = this.FindControl<TextBlock>("TxtProgressStatus");
-            var count = this.FindControl<TextBlock>("TxtProgressCount");
-            var bar = this.FindControl<ProgressBar>("ProgressBar");
-            if (status != null) status.Text = p.Status;
-            if (count != null) count.Text = $"{p.Completed} / {p.Total}";
-            if (bar != null && !bar.IsIndeterminate) bar.Value = p.Percent;
-        }));
-        await new BulkInstallOrchestrator(new BulkInstallHost(this)).RunAsync(progress);
+            var progress = new Progress<BulkProgress>(p => Dispatcher.UIThread.Post(() =>
+            {
+                if (p.Completed == p.Total && p.Percent >= 100) return;
+                var status = this.FindControl<TextBlock>("TxtProgressStatus");
+                var count = this.FindControl<TextBlock>("TxtProgressCount");
+                var bar = this.FindControl<ProgressBar>("ProgressBar");
+                if (status != null) status.Text = p.Status;
+                if (count != null) count.Text = $"{p.Completed} / {p.Total}";
+                if (bar != null && !bar.IsIndeterminate) bar.Value = p.Percent;
+            }));
+            await new BulkInstallOrchestrator(new BulkInstallHost(this)).RunAsync(progress);
+        }
+        catch (Exception ex)
+        {
+            DebugWindow.Log($"[BulkInstall] Install failed: {ex.Message}");
+            try
+            {
+                if (IsVisible)
+                    await new ConfirmDialog(this, "Error", ex.Message, isAlert: true).ShowDialog<object>(this);
+            }
+            catch
+            {
+                // Window already closing/closed; nothing left to show the error in.
+            }
+        }
     }
 
     private sealed class BulkInstallHost : IBulkInstallHost

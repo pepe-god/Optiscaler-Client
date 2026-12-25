@@ -222,4 +222,31 @@ public class DlssNrChecksumVerificationTests
             Directory.Delete(root, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData("..")]
+    [InlineData(".")]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("../sibling")]
+    [InlineData("a/b")]
+    public void CachePath_RejectsTraversalAndBlankVersions(string version)
+    {
+        var root = Path.Combine(Path.GetTempPath(), "dlssnr-version-" + Guid.NewGuid().ToString("N"));
+        var cacheDir = Path.Combine(root, "cache");
+        Directory.CreateDirectory(cacheDir);
+        try
+        {
+            var downloader = new ReleaseDownloader(new StubCatalog(), new DlssNrOnAmdReleasePolicy(),
+                () => new HttpClient(), NullDiagnosticSink.Instance, cacheDir);
+
+            Assert.Throws<ArgumentException>(() => downloader.GetCachePath(version));
+            Assert.Throws<ArgumentException>(() => downloader.DeleteCache(version));
+            Assert.True(Directory.Exists(cacheDir));
+        }
+        finally
+        {
+            Directory.Delete(root, recursive: true);
+        }
+    }
 }

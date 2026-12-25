@@ -39,6 +39,7 @@ namespace OptiscalerClient.Views
         private readonly List<DriveToggle> _driveToggles = new();
         private readonly List<string> _customFolders = new();
         private GamepadDialogNavigationHelper? _gamepadHelper;
+        private IGamepadInputHost? _suspendedOwnerHost;
 
         GamepadHelperBase? IGamepadInputHost.GamepadHelper => _gamepadHelper;
 
@@ -66,6 +67,11 @@ namespace OptiscalerClient.Views
 
             this.Opened += (s, e) =>
             {
+                if (Owner is IGamepadInputHost host)
+                {
+                    _suspendedOwnerHost = host;
+                    host.SuspendInput();
+                }
                 this.Opacity = 1;
                 var rootPanel = this.FindControl<Panel>("RootPanel");
                 if (rootPanel != null)
@@ -102,6 +108,11 @@ namespace OptiscalerClient.Views
 
             this.Closed += (s, e) =>
             {
+                if (_suspendedOwnerHost != null)
+                {
+                    _suspendedOwnerHost.ResumeInput();
+                    _suspendedOwnerHost = null;
+                }
                 _gamepadHelper?.Dispose();
                 _gamepadHelper = null;
             };

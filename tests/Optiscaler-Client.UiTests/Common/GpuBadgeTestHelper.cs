@@ -32,12 +32,12 @@ internal static class GpuBadgeTestHelper
             ? text
             : fallback;
 
-    public static Task<TextBlock?> WaitForGpuNameAsync(MainWindow window, string gpuName) =>
+    public static Task<TextBlock> WaitForGpuNameAsync(MainWindow window, string gpuName) =>
         WaitForGpuBadgeAsync(window, text => text.Contains(gpuName, StringComparison.Ordinal));
 
-    public static async Task<TextBlock?> WaitForGpuBadgeAsync(MainWindow window, Func<string, bool> isReady)
+    public static async Task<TextBlock> WaitForGpuBadgeAsync(MainWindow window, Func<string, bool> isReady)
     {
-        var deadline = Environment.TickCount64 + 3000;
+        var deadline = Environment.TickCount64 + 10000;
         TextBlock? badge = null;
         while (Environment.TickCount64 < deadline)
         {
@@ -46,6 +46,7 @@ internal static class GpuBadgeTestHelper
                 return badge;
             await Task.Delay(50);
         }
-        return badge;
+        var actual = badge?.Text ?? "<missing>";
+        throw new TimeoutException($"GPU badge did not reach the expected state within 10s (last text: '{actual}').");
     }
 }

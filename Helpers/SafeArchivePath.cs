@@ -61,7 +61,12 @@ public static class SafeArchivePath
         if (!string.IsNullOrEmpty(commonPrefix))
         {
             var prefix = Normalize(commonPrefix);
-            if (normalized.StartsWith(prefix, StringComparison.OrdinalIgnoreCase))
+            var separator = Path.DirectorySeparatorChar;
+            // Require a segment boundary after the prefix ("OptiScaler" must not strip
+            // "OptiScalerEvil/..."), and compare with the platform's casing rules.
+            if (!prefix.EndsWith(separator) && !prefix.EndsWith(Path.AltDirectorySeparatorChar))
+                prefix += separator;
+            if (normalized.StartsWith(prefix, PathContainment.Comparison))
                 normalized = normalized[prefix.Length..];
         }
 
