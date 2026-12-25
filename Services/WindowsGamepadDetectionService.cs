@@ -12,7 +12,7 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
 {
     public event EventHandler<GamepadEventArgs>? GamepadInputReceived;
     public event EventHandler<bool>? GamepadConnectionChanged;
-    
+
     private CancellationTokenSource? _cts;
     private Task? _pollingTask;
     private ushort _lastButtons = 0;
@@ -106,8 +106,8 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
         {
             XINPUT_STATE state;
             int result = 1;
-            
-            try 
+
+            try
             {
                 if (!_useFallback)
                     result = XInputGetState(0, out state);
@@ -184,7 +184,7 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
                     GamepadConnectionChanged?.Invoke(this, false);
                 }
             }
-            
+
             try
             {
                 await Task.Delay(pollDelay, token);
@@ -212,24 +212,24 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
     private void PrimeThumbSticks(XINPUT_GAMEPAD gamepad)
     {
         _tlRight = gamepad.sThumbLX > ThumbDeadzone;
-        _tlLeft  = gamepad.sThumbLX < -ThumbDeadzone;
-        _tlUp    = gamepad.sThumbLY > ThumbDeadzone;
-        _tlDown  = gamepad.sThumbLY < -ThumbDeadzone;
+        _tlLeft = gamepad.sThumbLX < -ThumbDeadzone;
+        _tlUp = gamepad.sThumbLY > ThumbDeadzone;
+        _tlDown = gamepad.sThumbLY < -ThumbDeadzone;
 
         _trRight = gamepad.sThumbRX > ThumbDeadzone;
-        _trLeft  = gamepad.sThumbRX < -ThumbDeadzone;
-        _trUp    = gamepad.sThumbRY > ThumbDeadzone;
-        _trDown  = gamepad.sThumbRY < -ThumbDeadzone;
+        _trLeft = gamepad.sThumbRX < -ThumbDeadzone;
+        _trUp = gamepad.sThumbRY > ThumbDeadzone;
+        _trDown = gamepad.sThumbRY < -ThumbDeadzone;
     }
 
     private void CheckThumbSticks(XINPUT_GAMEPAD gamepad)
     {
         // Left stick
-        CheckThumbAxis(gamepad.sThumbLX,  ref _tlRight, ref _tlLeft,  GamepadButton.ThumbLeftRight,  GamepadButton.ThumbLeftLeft);
-        CheckThumbAxis(gamepad.sThumbLY,  ref _tlUp,    ref _tlDown,  GamepadButton.ThumbLeftUp,     GamepadButton.ThumbLeftDown);
+        CheckThumbAxis(gamepad.sThumbLX, ref _tlRight, ref _tlLeft, GamepadButton.ThumbLeftRight, GamepadButton.ThumbLeftLeft);
+        CheckThumbAxis(gamepad.sThumbLY, ref _tlUp, ref _tlDown, GamepadButton.ThumbLeftUp, GamepadButton.ThumbLeftDown);
         // Right stick
-        CheckThumbAxis(gamepad.sThumbRX,  ref _trRight, ref _trLeft,  GamepadButton.ThumbRightRight, GamepadButton.ThumbRightLeft);
-        CheckThumbAxis(gamepad.sThumbRY,  ref _trUp,    ref _trDown,  GamepadButton.ThumbRightUp,    GamepadButton.ThumbRightDown);
+        CheckThumbAxis(gamepad.sThumbRX, ref _trRight, ref _trLeft, GamepadButton.ThumbRightRight, GamepadButton.ThumbRightLeft);
+        CheckThumbAxis(gamepad.sThumbRY, ref _trUp, ref _trDown, GamepadButton.ThumbRightUp, GamepadButton.ThumbRightDown);
     }
 
     // Fires pressed/released events when an axis crosses (+/-) the deadzone.
@@ -238,7 +238,7 @@ public class WindowsGamepadDetectionService : IGamepadDetectionService
         ref bool positiveActive, ref bool negativeActive,
         GamepadButton positiveBtn, GamepadButton negativeBtn)
     {
-        bool pos = value >  ThumbDeadzone;
+        bool pos = value > ThumbDeadzone;
         bool neg = value < -ThumbDeadzone;
 
         if (pos && !positiveActive)

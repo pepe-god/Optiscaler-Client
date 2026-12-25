@@ -1079,7 +1079,7 @@ namespace OptiscalerClient.Services
 
             _diagnostics.Log($"[FolderCleanup] Completed for '{game.Name}'.");
         }
-        
+
         /// <summary>
         /// Returns true if the given directory contains files that indicate a leftover or
         /// corrupted OptiScaler installation (i.e. game is "not installed" but artifacts remain).

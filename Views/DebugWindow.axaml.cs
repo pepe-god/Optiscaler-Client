@@ -97,7 +97,7 @@ namespace OptiscalerClient.Views
             MakeManageWindowResizable = (sender as CheckBox)?.IsChecked == true;
         }
 
-                private void BtnClear_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
+        private void BtnClear_Click(object? sender, Avalonia.Interactivity.RoutedEventArgs e)
         {
             _logContent.Clear();
             _lineLengths.Clear();

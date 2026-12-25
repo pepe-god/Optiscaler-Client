@@ -85,28 +85,28 @@ public static class AppPaths
             cached = _cachedRoot;
             if (cached != null) return cached;
 
-        // Escape hatch for automated tests, which otherwise read and write the real user's
-        // config.json and Backups\ — that clobbers their settings and makes tests depend on, and
-        // interfere with, each other's leftovers. Unset in normal use.
-        var overrideRoot = Environment.GetEnvironmentVariable("OPTISCALER_CLIENT_APPDATA");
-        var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
-        var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
-        var home = Environment.GetEnvironmentVariable("HOME");
+            // Escape hatch for automated tests, which otherwise read and write the real user's
+            // config.json and Backups\ — that clobbers their settings and makes tests depend on, and
+            // interfere with, each other's leftovers. Unset in normal use.
+            var overrideRoot = Environment.GetEnvironmentVariable("OPTISCALER_CLIENT_APPDATA");
+            var appData = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData);
+            var xdgConfigHome = Environment.GetEnvironmentVariable("XDG_CONFIG_HOME");
+            var home = Environment.GetEnvironmentVariable("HOME");
 
-        var dir = ResolveAppDataRoot(overrideRoot, appData, xdgConfigHome, home, AppContext.BaseDirectory);
-        try
-        {
-            Directory.CreateDirectory(dir);
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
-        {
-            // Read-only/install-dir fallback must not crash startup; fall back to the temp dir.
-            dir = Path.Combine(Path.GetTempPath(), "OptiscalerClient");
-            Directory.CreateDirectory(dir);
-        }
+            var dir = ResolveAppDataRoot(overrideRoot, appData, xdgConfigHome, home, AppContext.BaseDirectory);
+            try
+            {
+                Directory.CreateDirectory(dir);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                // Read-only/install-dir fallback must not crash startup; fall back to the temp dir.
+                dir = Path.Combine(Path.GetTempPath(), "OptiscalerClient");
+                Directory.CreateDirectory(dir);
+            }
 
-        _cachedRoot = dir;
-        return dir;
+            _cachedRoot = dir;
+            return dir;
         }
     }
 }

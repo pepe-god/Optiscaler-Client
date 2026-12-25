@@ -16,9 +16,9 @@ public partial class ProfileEditorView : UserControl
 
     private MainWindow? Shell => this.VisualRoot as MainWindow;
 
-        private void BtnAdvancedModeEd_Click(object? sender, RoutedEventArgs e) => Shell?.BtnAdvancedModeEd_Click(sender, e);
-        private void BtnEasyModeEd_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEasyModeEd_Click(sender, e);
-        private void BtnEditorBack_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEditorBack_Click(sender, e);
-        private void BtnEditorSave_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEditorSave_Click(sender, e);
-        private void TxtSettingsSearchEd_TextChanged(object? sender, TextChangedEventArgs e) => Shell?.TxtSettingsSearchEd_TextChanged(sender, e);
+    private void BtnAdvancedModeEd_Click(object? sender, RoutedEventArgs e) => Shell?.BtnAdvancedModeEd_Click(sender, e);
+    private void BtnEasyModeEd_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEasyModeEd_Click(sender, e);
+    private void BtnEditorBack_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEditorBack_Click(sender, e);
+    private void BtnEditorSave_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEditorSave_Click(sender, e);
+    private void TxtSettingsSearchEd_TextChanged(object? sender, TextChangedEventArgs e) => Shell?.TxtSettingsSearchEd_TextChanged(sender, e);
 }

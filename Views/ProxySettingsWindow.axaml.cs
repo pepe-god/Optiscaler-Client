@@ -37,7 +37,7 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
         }
 
         public ProxySettingsWindow(Window owner, ComponentManagementService componentService)

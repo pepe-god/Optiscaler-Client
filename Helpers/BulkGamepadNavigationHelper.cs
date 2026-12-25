@@ -26,7 +26,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
     public BulkGamepadNavigationHelper(Window window, ScrollViewer? scrollViewer) : base(window)
     {
         _scrollViewer = scrollViewer;
-        
+
         _scrollTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _scrollTimer.Tick += ScrollTimer_Tick;
 
@@ -74,7 +74,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                             FocusFirstVisibleGame(false);
                             break;
                         }
-                        
+
                         // Prevent wrapping at the end of the list
                         var gamesList = _window.FindControl<ItemsControl>("GamesList");
                         if (gamesList != null)
@@ -84,7 +84,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
                                 return;
                         }
                     }
-                    
+
                     if (focused?.Name == "BtnOptiStable" || focused?.Name == "BtnOptiBeta" || focused?.Name == "BtnOptiCustom")
                     {
                         var cmb = _window.FindControl<ComboBox>("CmbOptiVersion");
@@ -242,7 +242,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
         if (control == null) return false;
         var scrollView = _window.FindControl<ScrollViewer>("GamesScrollViewer");
         if (scrollView == null) return false;
-        
+
         var ancestors = control.GetVisualAncestors();
         return ancestors.Contains(scrollView);
     }
@@ -296,7 +296,7 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
         if (gamesList != null)
         {
             var items = gamesList.GetVisualDescendants().OfType<Border>().Where(b => b.Classes.Contains("InteractiveOption")).ToList();
-            
+
             // Prefer second visible item to avoid snapping back if user scrolled
             Border? firstVisibleItem = null;
             double firstVisibleY = -1;
@@ -414,11 +414,11 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
         {
             if (focused is ToggleSwitch t) { t.IsChecked = !(t.IsChecked ?? false); return; }
             if (focused is RadioButton r) { r.IsChecked = true; return; }
-            if (focused is CheckBox c) 
-            { 
-                c.IsChecked = !(c.IsChecked ?? false); 
+            if (focused is CheckBox c)
+            {
+                c.IsChecked = !(c.IsChecked ?? false);
                 c.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                return; 
+                return;
             }
             if (focused is ComboBox cb) { cb.IsDropDownOpen = !cb.IsDropDownOpen; return; }
             if (focused is Button b) { b.RaiseEvent(new RoutedEventArgs(Button.ClickEvent)); return; }
@@ -430,11 +430,11 @@ public class BulkGamepadNavigationHelper : GamepadHelperBase, IDisposable
             if (childRb != null) { childRb.IsChecked = true; return; }
 
             var childChk = focused.GetVisualDescendants().OfType<CheckBox>().FirstOrDefault();
-            if (childChk != null) 
-            { 
-                childChk.IsChecked = !(childChk.IsChecked ?? false); 
+            if (childChk != null)
+            {
+                childChk.IsChecked = !(childChk.IsChecked ?? false);
                 childChk.RaiseEvent(new RoutedEventArgs(Button.ClickEvent));
-                return; 
+                return;
             }
 
             var childBtn = focused.GetVisualDescendants().OfType<Button>().FirstOrDefault();

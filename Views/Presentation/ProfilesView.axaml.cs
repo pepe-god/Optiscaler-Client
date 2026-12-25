@@ -16,13 +16,13 @@ public partial class ProfilesView : UserControl
 
     private MainWindow? Shell => this.VisualRoot as MainWindow;
 
-        private void BtnContextHelp_Click(object? sender, RoutedEventArgs e) => Shell?.BtnContextHelp_Click(sender, e);
-        private void BtnDeleteProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnDeleteProfileView_Click(sender, e);
-        private void BtnDuplicateProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnDuplicateProfileView_Click(sender, e);
-        private void BtnEditProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEditProfileView_Click(sender, e);
-        private void BtnExportProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnExportProfileView_Click(sender, e);
-        private void BtnImportProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnImportProfileView_Click(sender, e);
-        private void BtnNewProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnNewProfileView_Click(sender, e);
-        private void BtnSetDefaultView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnSetDefaultView_Click(sender, e);
-        private void TxtProfileSearchView_TextChanged(object? sender, TextChangedEventArgs e) => Shell?.TxtProfileSearchView_TextChanged(sender, e);
+    private void BtnContextHelp_Click(object? sender, RoutedEventArgs e) => Shell?.BtnContextHelp_Click(sender, e);
+    private void BtnDeleteProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnDeleteProfileView_Click(sender, e);
+    private void BtnDuplicateProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnDuplicateProfileView_Click(sender, e);
+    private void BtnEditProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnEditProfileView_Click(sender, e);
+    private void BtnExportProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnExportProfileView_Click(sender, e);
+    private void BtnImportProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnImportProfileView_Click(sender, e);
+    private void BtnNewProfileView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnNewProfileView_Click(sender, e);
+    private void BtnSetDefaultView_Click(object? sender, RoutedEventArgs e) => Shell?.BtnSetDefaultView_Click(sender, e);
+    private void TxtProfileSearchView_TextChanged(object? sender, TextChangedEventArgs e) => Shell?.TxtProfileSearchView_TextChanged(sender, e);
 }

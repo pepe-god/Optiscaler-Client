@@ -497,21 +497,92 @@ namespace OptiscalerClient.Views
         }
         private void AddHelpCategory(StackPanel sidebar, IReadOnlyList<HelpPage> pages, ref int index)
         {
-                // Start of a category group - collect all consecutive pages with same category
-                var category = pages[index].Category;
-                var categoryPages = new List<HelpPage>();
+            // Start of a category group - collect all consecutive pages with same category
+            var category = pages[index].Category;
+            var categoryPages = new List<HelpPage>();
 
-                while (index < pages.Count && pages[index].Category == category)
-                {
-                    categoryPages.Add(pages[index]);
-                    index++;
-                }
+            while (index < pages.Count && pages[index].Category == category)
+            {
+                categoryPages.Add(pages[index]);
+                index++;
+            }
 
-                // Create expandable category
-                var categoryContainer = new StackPanel();
+            // Create expandable category
+            var categoryContainer = new StackPanel();
 
-                // Category button (expandable)
-                var categoryButton = new Button
+            // Category button (expandable)
+            var categoryButton = new Button
+            {
+                HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
+                HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
+                Padding = new Thickness(12, 10),
+                Margin = new Thickness(0, 0, 0, 4),
+                Background = Brushes.Transparent,
+                BorderThickness = new Thickness(0),
+                Cursor = new Cursor(StandardCursorType.Hand)
+            };
+
+            // Remove hover/pressed effects
+            categoryButton.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover"))
+            {
+                Setters = { new Setter(Button.BackgroundProperty, Brushes.Transparent) }
+            });
+            categoryButton.Styles.Add(new Style(x => x.OfType<Button>().Class(":pressed"))
+            {
+                Setters = { new Setter(Button.BackgroundProperty, Brushes.Transparent) }
+            });
+
+            var categoryStack = new StackPanel
+            {
+                Orientation = Avalonia.Layout.Orientation.Horizontal,
+                Spacing = 10
+            };
+
+            var expandIcon = new TextBlock
+            {
+                Text = "\uF2A3", // ChevronDown
+                FontFamily = new FontFamily("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"),
+                FontSize = 12,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Foreground = this.FindResource("BrTextSecondary") as IBrush
+            };
+
+            var categoryIcon = new TextBlock
+            {
+                Text = "\uF4D3", // Library icon for Guides
+                FontFamily = new FontFamily("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"),
+                FontSize = 16,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Foreground = this.FindResource("BrTextSecondary") as IBrush
+            };
+
+            var categoryTitle = new TextBlock
+            {
+                Text = (categoryPages.Count > 0 && !string.IsNullOrEmpty(categoryPages[0].CategoryKey))
+                    ? GetResourceString(categoryPages[0].CategoryKey!, category)
+                    : category,
+                FontSize = 14,
+                FontWeight = FontWeight.SemiBold,
+                VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
+                Foreground = this.FindResource("BrTextSecondary") as IBrush
+            };
+
+            categoryStack.Children.Add(expandIcon);
+            categoryStack.Children.Add(categoryIcon);
+            categoryStack.Children.Add(categoryTitle);
+            categoryButton.Content = categoryStack;
+
+            // Container for child pages
+            var childrenContainer = new StackPanel
+            {
+                Margin = new Thickness(20, 0, 0, 0),
+                IsVisible = true // Start expanded
+            };
+
+            // Add pages in this category
+            foreach (var page in categoryPages)
+            {
+                var pageButton = new Button
                 {
                     HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
                     HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
@@ -519,121 +590,50 @@ namespace OptiscalerClient.Views
                     Margin = new Thickness(0, 0, 0, 4),
                     Background = Brushes.Transparent,
                     BorderThickness = new Thickness(0),
-                    Cursor = new Cursor(StandardCursorType.Hand)
+                    Tag = page.Id
                 };
 
-                // Remove hover/pressed effects
-                categoryButton.Styles.Add(new Style(x => x.OfType<Button>().Class(":pointerover"))
-                {
-                    Setters = { new Setter(Button.BackgroundProperty, Brushes.Transparent) }
-                });
-                categoryButton.Styles.Add(new Style(x => x.OfType<Button>().Class(":pressed"))
-                {
-                    Setters = { new Setter(Button.BackgroundProperty, Brushes.Transparent) }
-                });
-
-                var categoryStack = new StackPanel
+                var pageStack = new StackPanel
                 {
                     Orientation = Avalonia.Layout.Orientation.Horizontal,
                     Spacing = 10
                 };
 
-                var expandIcon = new TextBlock
+                var pageIcon = new TextBlock
                 {
-                    Text = "\uF2A3", // ChevronDown
-                    FontFamily = new FontFamily("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"),
-                    FontSize = 12,
-                    VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                    Foreground = this.FindResource("BrTextSecondary") as IBrush
-                };
-
-                var categoryIcon = new TextBlock
-                {
-                    Text = "\uF4D3", // Library icon for Guides
+                    Text = page.Icon,
                     FontFamily = new FontFamily("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"),
                     FontSize = 16,
                     VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                     Foreground = this.FindResource("BrTextSecondary") as IBrush
                 };
 
-                var categoryTitle = new TextBlock
+                var pageTitle = new TextBlock
                 {
-                    Text = (categoryPages.Count > 0 && !string.IsNullOrEmpty(categoryPages[0].CategoryKey))
-                        ? GetResourceString(categoryPages[0].CategoryKey!, category)
-                        : category,
+                    Text = string.IsNullOrEmpty(page.TitleKey) ? page.Title : GetResourceString(page.TitleKey, page.Title),
                     FontSize = 14,
-                    FontWeight = FontWeight.SemiBold,
                     VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                     Foreground = this.FindResource("BrTextSecondary") as IBrush
                 };
 
-                categoryStack.Children.Add(expandIcon);
-                categoryStack.Children.Add(categoryIcon);
-                categoryStack.Children.Add(categoryTitle);
-                categoryButton.Content = categoryStack;
+                pageStack.Children.Add(pageIcon);
+                pageStack.Children.Add(pageTitle);
+                pageButton.Content = pageStack;
+                pageButton.Click += (s, e) => LoadHelpPage(page.Id);
 
-                // Container for child pages
-                var childrenContainer = new StackPanel
-                {
-                    Margin = new Thickness(20, 0, 0, 0),
-                    IsVisible = true // Start expanded
-                };
+                childrenContainer.Children.Add(pageButton);
+            }
 
-                // Add pages in this category
-                foreach (var page in categoryPages)
-                {
-                    var pageButton = new Button
-                    {
-                        HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Stretch,
-                        HorizontalContentAlignment = Avalonia.Layout.HorizontalAlignment.Left,
-                        Padding = new Thickness(12, 10),
-                        Margin = new Thickness(0, 0, 0, 4),
-                        Background = Brushes.Transparent,
-                        BorderThickness = new Thickness(0),
-                        Tag = page.Id
-                    };
+            // Toggle expand/collapse on category button click
+            categoryButton.Click += (s, e) =>
+            {
+                childrenContainer.IsVisible = !childrenContainer.IsVisible;
+                expandIcon.Text = childrenContainer.IsVisible ? "\uF2A3" : "\uF2B6"; // ChevronDown : ChevronUp
+            };
 
-                    var pageStack = new StackPanel
-                    {
-                        Orientation = Avalonia.Layout.Orientation.Horizontal,
-                        Spacing = 10
-                    };
-
-                    var pageIcon = new TextBlock
-                    {
-                        Text = page.Icon,
-                        FontFamily = new FontFamily("avares://OptiscalerClient/assets/FluentSystemIcons-Regular.ttf#FluentSystemIcons-Regular"),
-                        FontSize = 16,
-                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                        Foreground = this.FindResource("BrTextSecondary") as IBrush
-                    };
-
-                    var pageTitle = new TextBlock
-                    {
-                        Text = string.IsNullOrEmpty(page.TitleKey) ? page.Title : GetResourceString(page.TitleKey, page.Title),
-                        FontSize = 14,
-                        VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
-                        Foreground = this.FindResource("BrTextSecondary") as IBrush
-                    };
-
-                    pageStack.Children.Add(pageIcon);
-                    pageStack.Children.Add(pageTitle);
-                    pageButton.Content = pageStack;
-                    pageButton.Click += (s, e) => LoadHelpPage(page.Id);
-
-                    childrenContainer.Children.Add(pageButton);
-                }
-
-                // Toggle expand/collapse on category button click
-                categoryButton.Click += (s, e) =>
-                {
-                    childrenContainer.IsVisible = !childrenContainer.IsVisible;
-                    expandIcon.Text = childrenContainer.IsVisible ? "\uF2A3" : "\uF2B6"; // ChevronDown : ChevronUp
-                };
-
-                categoryContainer.Children.Add(categoryButton);
-                categoryContainer.Children.Add(childrenContainer);
-                sidebar.Children.Add(categoryContainer);
+            categoryContainer.Children.Add(categoryButton);
+            categoryContainer.Children.Add(childrenContainer);
+            sidebar.Children.Add(categoryContainer);
         }
 
     }

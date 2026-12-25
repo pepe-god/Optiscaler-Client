@@ -737,7 +737,7 @@ namespace OptiscalerClient.Views
             // Save profile
             try
             {
-                var profileService = new ProfileManagementService();
+                var profileService = AppServices.Profiles;
                 profileService.SaveProfile(_profile, isBuiltIn: false);
                 ProfileSaved = true;
                 Close();

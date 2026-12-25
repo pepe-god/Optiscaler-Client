@@ -364,7 +364,7 @@ namespace OptiscalerClient.Views
             finally
             {
                 if (bdProgress != null) bdProgress.IsVisible = false;
-                await PopulateDlssgSm86Async(_cachedComponentService ?? new ComponentManagementService());
+                await PopulateDlssgSm86Async(_cachedComponentService ?? AppServices.Components);
             }
         }
 
@@ -501,7 +501,7 @@ namespace OptiscalerClient.Views
             }
             finally
             {
-                await PopulateDlssgSm86Async(_cachedComponentService ?? new ComponentManagementService());
+                await PopulateDlssgSm86Async(_cachedComponentService ?? AppServices.Components);
             }
         }
 

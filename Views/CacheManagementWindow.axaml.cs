@@ -30,9 +30,9 @@ namespace OptiscalerClient.Views
         private bool _isAnimatingClose;
         private string _currentSection = "opti";
         private string _currentOptiTab = "opti-stable";
-        private string _currentFsr4Tab     = "fsr4-mirror"; // "fsr4-mirror" | "fsr4-custom"
+        private string _currentFsr4Tab = "fsr4-mirror"; // "fsr4-mirror" | "fsr4-custom"
         private string _currentFsr4Variant = "fsr4-int8";   // "fsr4-int8"   | "fsr4-fp8"
-        private string _currentDlssTab     = "dlss-mirror"; // "dlss-mirror" | "dlss-custom"
+        private string _currentDlssTab = "dlss-mirror"; // "dlss-mirror" | "dlss-custom"
         private GamepadDialogNavigationHelper? _gamepadHelper;
         private IGamepadInputHost? _suspendedOwnerHost;
 
@@ -42,7 +42,7 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
         }
 
         public CacheManagementWindow(Window owner)
@@ -55,7 +55,7 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
             _currentSection = initialSection;
 
             this.Opened += (s, e) =>
@@ -176,7 +176,7 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
             _currentSection = initialSection;
 
             this.Opacity = 0;
@@ -250,16 +250,16 @@ namespace OptiscalerClient.Views
             sidebar.Children.Add(CreateTopButton("optipatcher", "OptiPatcher", "\uE8D7"));
 
             // ── FSR 4 DLL ───────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("fsr4",      "FSR 4 DLL", "\uE726"));
+            sidebar.Children.Add(CreateTopButton("fsr4", "FSR 4 DLL", "\uE726"));
 
             // ── fakenvapi ────────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("fakenvapi",  "fakenvapi", "\uF193"));
+            sidebar.Children.Add(CreateTopButton("fakenvapi", "fakenvapi", "\uF193"));
 
             // ── nukemfg ──────────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("nukemfg",   "nukemfg",   "\uE619"));
+            sidebar.Children.Add(CreateTopButton("nukemfg", "nukemfg", "\uE619"));
 
             // ── HelixSR ──────────────────────────────────────────────────────
-            sidebar.Children.Add(CreateTopButton("helixsr",   "HelixSR",   "\uE619"));
+            sidebar.Children.Add(CreateTopButton("helixsr", "HelixSR", "\uE619"));
 
             // ── DLSS Enabler ─────────────────────────────────────────────────
             sidebar.Children.Add(CreateTopButton("dlss-enabler",
@@ -354,10 +354,10 @@ namespace OptiscalerClient.Views
             var sidebar = this.FindControl<StackPanel>("CacheSidebar");
             if (sidebar == null) return;
 
-            var activeBg   = this.FindResource("BrBgCard")         as IBrush ?? Brushes.DimGray;
+            var activeBg = this.FindResource("BrBgCard") as IBrush ?? Brushes.DimGray;
             var inactiveBg = Brushes.Transparent;
-            var activeFg   = this.FindResource("BrTextPrimary")    as IBrush ?? Brushes.White;
-            var inactiveFg = this.FindResource("BrTextSecondary")  as IBrush ?? Brushes.Gray;
+            var activeFg = this.FindResource("BrTextPrimary") as IBrush ?? Brushes.White;
+            var inactiveFg = this.FindResource("BrTextSecondary") as IBrush ?? Brushes.Gray;
 
             void StyleBtn(Button b)
             {
@@ -389,18 +389,18 @@ namespace OptiscalerClient.Views
 
             switch (sectionId)
             {
-                case "opti":        RenderOptiScalerWithTabs(content); break;
+                case "opti": RenderOptiScalerWithTabs(content); break;
                 case "optipatcher": RenderOptiPatcher(content); break;
-                case "fsr4":        RenderFsr4WithTabs(content); break;
-                case "fakenvapi":   RenderFakenvapi(content); break;
-                case "nukemfg":     RenderNukemfg(content); break;
-                case "helixsr":     RenderHelixSR(content); break;
+                case "fsr4": RenderFsr4WithTabs(content); break;
+                case "fakenvapi": RenderFakenvapi(content); break;
+                case "nukemfg": RenderNukemfg(content); break;
+                case "helixsr": RenderHelixSR(content); break;
                 case "dlss-enabler": RenderDlssEnablerWithTabs(content); break;
-                case "streamline":  RenderStreamline(content); break;
-                case "renodx":      RenderRenodx(content); break;
+                case "streamline": RenderStreamline(content); break;
+                case "renodx": RenderRenodx(content); break;
                 case "dlssnronamd": RenderDlssNrOnAmd(content); break;
                 case "nvngxdlssnr": RenderNvngxDlssNr(content); break;
-                case "dlssgsm86":   RenderDlssgSm86(content); break;
+                case "dlssgsm86": RenderDlssgSm86(content); break;
             }
         }
 
@@ -482,9 +482,9 @@ namespace OptiscalerClient.Views
         private void RenderOptiScalerVersions(StackPanel content, bool showBeta, bool showNightly = false)
         {
             var allVersions = _componentService.GetDownloadedOptiScalerVersions();
-            var betaSet     = _componentService.BetaVersions;
-            var nightlySet  = _componentService.NightlyVersions;
-            var customSet   = _componentService.CustomVersions;
+            var betaSet = _componentService.BetaVersions;
+            var nightlySet = _componentService.NightlyVersions;
+            var customSet = _componentService.CustomVersions;
 
             var filtered = allVersions.Where(v =>
             {
@@ -499,7 +499,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in filtered)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, sizeBytes: GetDirectorySizeBytes(_componentService.GetOptiScalerCachePath(ver))));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.OptiScaler, sizeBytes: GetDirectorySizeBytes(_componentService.GetOptiScalerCachePath(ver))));
         }
 
         /// <summary>OptiScaler builds from Setup NR's "Mod + OptiScaler" community wrapper — see
@@ -520,7 +520,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in filtered)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, sizeBytes: GetDirectorySizeBytes(_componentService.GetOptiScalerCachePath(ver))));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.OptiScaler, sizeBytes: GetDirectorySizeBytes(_componentService.GetOptiScalerCachePath(ver))));
         }
 
 
@@ -570,9 +570,9 @@ namespace OptiscalerClient.Views
                 }
             });
 
-            var customSet    = _componentService.CustomVersions;
+            var customSet = _componentService.CustomVersions;
             var allDownloaded = _componentService.GetDownloadedOptiScalerVersions();
-            var filtered     = allDownloaded.Where(v => customSet.Contains(v) && !IsAmdWrapperVersion(v)).ToList();
+            var filtered = allDownloaded.Where(v => customSet.Contains(v) && !IsAmdWrapperVersion(v)).ToList();
 
             if (filtered.Count == 0)
             {
@@ -583,7 +583,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in filtered)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, sizeBytes: GetDirectorySizeBytes(_componentService.GetOptiScalerCachePath(ver))));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.OptiScaler, sizeBytes: GetDirectorySizeBytes(_componentService.GetOptiScalerCachePath(ver))));
         }
 
         private void RenderOptiPatcher(StackPanel content)
@@ -599,7 +599,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in versions)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, isOptiPatcher: true, sizeBytes: sizes[ver]));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.OptiPatcher, sizeBytes: sizes[ver]));
         }
 
 
@@ -618,7 +618,7 @@ namespace OptiscalerClient.Views
                 Margin = new Thickness(0, 0, 0, 8)
             };
 
-            var sourceTabs   = new[] { "fsr4-mirror", "fsr4-custom" };
+            var sourceTabs = new[] { "fsr4-mirror", "fsr4-custom" };
             var sourceLabels = new[]
             {
                 Application.Current?.FindResource("TxtTabMirror") as string ?? "Mirror",
@@ -655,7 +655,7 @@ namespace OptiscalerClient.Views
                 Margin = new Thickness(0, 0, 0, 16)
             };
 
-            var variantTabs   = new[] { "fsr4-int8", "fsr4-fp8" };
+            var variantTabs = new[] { "fsr4-int8", "fsr4-fp8" };
             var variantLabels = new[] { "INT8", "FP8" };
 
             for (int i = 0; i < variantTabs.Length; i++)
@@ -722,8 +722,8 @@ namespace OptiscalerClient.Views
 
             // ── Version list ──────────────────────────────────────────────────
             var targetVariant = _currentFsr4Variant == "fsr4-fp8" ? Fsr4DllVariant.Fp8 : Fsr4DllVariant.Int8;
-            var customSet     = _componentService.CustomExtrasVersions;
-            var allVersions   = _componentService.GetDownloadedExtrasVersions();
+            var customSet = _componentService.CustomExtrasVersions;
+            var allVersions = _componentService.GetDownloadedExtrasVersions();
 
             List<string> filtered;
             string emptyKey;
@@ -747,9 +747,9 @@ namespace OptiscalerClient.Views
                 var fallbackMap = new System.Collections.Generic.Dictionary<string, string>
                 {
                     ["TxtFsr4NoMirrorInt8"] = "No INT8 mirror versions cached.",
-                    ["TxtFsr4NoMirrorFp8"]  = "No FP8 mirror versions cached.",
+                    ["TxtFsr4NoMirrorFp8"] = "No FP8 mirror versions cached.",
                     ["TxtFsr4NoCustomInt8"] = "No custom INT8 versions imported.",
-                    ["TxtFsr4NoCustomFp8"]  = "No custom FP8 versions imported."
+                    ["TxtFsr4NoCustomFp8"] = "No custom FP8 versions imported."
                 };
                 content.Children.Add(MakeEmptyLabel(
                     Application.Current?.FindResource(emptyKey) as string ?? fallbackMap[emptyKey]));
@@ -757,7 +757,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in filtered)
-                content.Children.Add(CreateVersionCard(ver, isExtras: true, sizeBytes: GetDirectorySizeBytes(_componentService.GetExtrasDllCachePath(ver))));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.Extras, sizeBytes: GetDirectorySizeBytes(_componentService.GetExtrasDllCachePath(ver))));
         }
 
 
@@ -774,7 +774,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in downloadedVersions)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, isDeletable: true, isOptiPatcher: false, isNukemFG: false, isFakenvapi: true, sizeBytes: sizes[ver]));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.Fakenvapi, sizeBytes: sizes[ver]));
         }
 
         private void RenderNukemfg(StackPanel content)
@@ -825,7 +825,7 @@ namespace OptiscalerClient.Views
             else
             {
                 foreach (var ver in nukemSizes.Keys)
-                    content.Children.Add(CreateVersionCard(ver, isExtras: false, isDeletable: true, isOptiPatcher: false, isNukemFG: true, sizeBytes: nukemSizes[ver]));
+                    content.Children.Add(CreateVersionCard(ver, CacheKind.NukemFG, sizeBytes: nukemSizes[ver]));
             }
         }
 
@@ -842,7 +842,7 @@ namespace OptiscalerClient.Views
             else
             {
                 foreach (var ver in helixSizes.Keys)
-                    content.Children.Add(CreateVersionCard(ver, isExtras: false, isDeletable: true, isOptiPatcher: false, isHelixSR: true, sizeBytes: helixSizes[ver]));
+                    content.Children.Add(CreateVersionCard(ver, CacheKind.HelixSR, sizeBytes: helixSizes[ver]));
             }
         }
 
@@ -875,7 +875,7 @@ namespace OptiscalerClient.Views
             {
                 content.Children.Add(MakeSectionDivider("GoldenNights/AMD-NR-bridge"));
                 foreach (var ver in bridgeVersions)
-                    content.Children.Add(CreateVersionCard(ver, isExtras: false, isAmdNrBridge: true, sizeBytes: bridgeSizes[ver]));
+                    content.Children.Add(CreateVersionCard(ver, CacheKind.AmdNrBridge, sizeBytes: bridgeSizes[ver]));
                 if (versions.Count > 0 || linuxVersions.Count > 0)
                     content.Children.Add(MakeSectionDivider("danielblnc/DLSS-NR-on-AMD"));
             }
@@ -890,7 +890,7 @@ namespace OptiscalerClient.Views
             if (versions.Count == 0 && isLinux)
                 content.Children.Add(MakeEmptyLabel("No danielblnc/DLSS-NR-on-AMD versions cached."));
             foreach (var ver in versions)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, isDlssNrOnAmd: true, sizeBytes: sizes[ver]));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.DlssNrOnAmd, sizeBytes: sizes[ver]));
 
             if (isLinux)
             {
@@ -899,7 +899,7 @@ namespace OptiscalerClient.Views
                 if (linuxVersions.Count == 0)
                     content.Children.Add(MakeEmptyLabel("No bulacha3/DLSS-NR-on-AMD-Linux versions cached."));
                 foreach (var ver in linuxVersions)
-                    content.Children.Add(CreateVersionCard(ver, isExtras: false, isDlssNrLinuxWrapper: true, sizeBytes: linuxSizes[ver]));
+                    content.Children.Add(CreateVersionCard(ver, CacheKind.DlssNrLinuxWrapper, sizeBytes: linuxSizes[ver]));
             }
         }
 
@@ -1227,7 +1227,7 @@ namespace OptiscalerClient.Views
                 Padding = new Thickness(12, 4),
                 FontSize = 11,
                 Margin = new Thickness(8, 0, 0, 0),
-                Tag = new VersionDeleteInfo { Version = entry.GameKey, IsRenodx = true }
+                Tag = new VersionDeleteInfo { Version = entry.GameKey, Kind = CacheKind.Renodx }
             };
             btnDelete.Classes.Add("BtnSecondary");
             btnDelete.Click += BtnDelete_Click;
@@ -1262,7 +1262,7 @@ namespace OptiscalerClient.Views
                 Margin = new Thickness(0, 0, 0, 16)
             };
 
-            var tabs   = new[] { "dlss-mirror", "dlss-custom" };
+            var tabs = new[] { "dlss-mirror", "dlss-custom" };
             var labels = new[]
             {
                 Application.Current?.FindResource("TxtTabMirror") as string ?? "Mirror",
@@ -1305,7 +1305,7 @@ namespace OptiscalerClient.Views
                 else
                 {
                     foreach (var ver in mirrorVersions)
-                        content.Children.Add(CreateVersionCard(ver, isExtras: false, isDeletable: true, isDlssEnablerMirror: true, sizeBytes: GetDirectorySizeBytes(_componentService.GetDlssEnablerMirrorCachePath(ver))));
+                        content.Children.Add(CreateVersionCard(ver, CacheKind.DlssEnablerMirror, sizeBytes: GetDirectorySizeBytes(_componentService.GetDlssEnablerMirrorCachePath(ver))));
                 }
             }
             else
@@ -1354,7 +1354,7 @@ namespace OptiscalerClient.Views
                 else
                 {
                     foreach (var ver in versions)
-                        content.Children.Add(CreateVersionCard(ver, isExtras: false, isDeletable: true, isDlssEnabler: true, sizeBytes: GetDirectorySizeBytes(_componentService.GetDlssEnablerCachePath(ver))));
+                        content.Children.Add(CreateVersionCard(ver, CacheKind.DlssEnabler, sizeBytes: GetDirectorySizeBytes(_componentService.GetDlssEnablerCachePath(ver))));
                 }
             }
         }
@@ -1373,7 +1373,7 @@ namespace OptiscalerClient.Views
             }
 
             foreach (var ver in versions)
-                content.Children.Add(CreateVersionCard(ver, isExtras: false, isDeletable: true, isStreamline: true, sizeBytes: sizes[ver]));
+                content.Children.Add(CreateVersionCard(ver, CacheKind.Streamline, sizeBytes: sizes[ver]));
         }
 
         // ── Size helpers ─────────────────────────────────────────────────────
@@ -1467,8 +1467,9 @@ namespace OptiscalerClient.Views
 
         // ── Version card ──────────────────────────────────────────────────────
 
-        private Border CreateVersionCard(string version, bool isExtras, bool isDeletable = true, bool isOptiPatcher = false, bool isNukemFG = false, bool isFakenvapi = false, bool isDlssEnabler = false, bool isStreamline = false, bool isDlssEnablerMirror = false, bool isDlssNrOnAmd = false, bool isDlssNrLinuxWrapper = false, bool isAmdNrBridge = false, bool isHelixSR = false, long? sizeBytes = null)
+        private Border CreateVersionCard(string version, CacheKind kind = CacheKind.OptiScaler, bool isDeletable = true, long? sizeBytes = null)
         {
+            var isExtras = kind == CacheKind.Extras;
             var grid = new Grid
             {
                 ColumnDefinitions = new ColumnDefinitions("*, Auto, Auto"),
@@ -1486,17 +1487,6 @@ namespace OptiscalerClient.Views
             if (isExtras)
                 titleRow.Children.Add(CreateFsr4VariantBadge(_componentService.GetExtrasDllVariant(version)));
             stack.Children.Add(titleRow);
-
-            // Show "Currently selected" label if this is the installed OptiScaler version
-            // if (!isExtras && !isOptiPatcher && !isNukemFG && !isFakenvapi && version == _componentService.OptiScalerVersion)
-            // {
-            //     stack.Children.Add(new TextBlock
-            //     {
-            //         Text = Application.Current?.FindResource("TxtCurrentSelection") as string ?? "Currently selected",
-            //         FontSize = 10,
-            //         Foreground = this.FindResource("BrAccent") as IBrush ?? Brushes.DeepSkyBlue
-            //     });
-            // }
 
             grid.Children.Add(stack);
             Grid.SetColumn(stack, 0);
@@ -1516,7 +1506,7 @@ namespace OptiscalerClient.Views
                     Padding = new Thickness(12, 4),
                     FontSize = 11,
                     Margin = new Thickness(8, 0, 0, 0),
-                    Tag = new VersionDeleteInfo { Version = version, IsExtras = isExtras, IsOptiPatcher = isOptiPatcher, IsNukemFG = isNukemFG, IsFakenvapi = isFakenvapi, IsDlssEnabler = isDlssEnabler, IsStreamline = isStreamline, IsDlssEnablerMirror = isDlssEnablerMirror, IsDlssNrOnAmd = isDlssNrOnAmd, IsDlssNrLinuxWrapper = isDlssNrLinuxWrapper, IsAmdNrBridge = isAmdNrBridge, IsHelixSR = isHelixSR }
+                    Tag = new VersionDeleteInfo { Version = version, Kind = kind }
                 };
                 btnDelete.Classes.Add("BtnSecondary");
                 btnDelete.Click += BtnDelete_Click;
@@ -1590,153 +1580,114 @@ namespace OptiscalerClient.Views
             var txtCacheInfo = this.FindControl<TextBlock>("TxtCacheInfo");
             if (txtCacheInfo == null) return;
 
-            var versions    = _componentService.GetDownloadedOptiScalerVersions();
-            var extras      = _componentService.GetDownloadedExtrasVersions();
+            var versions = _componentService.GetDownloadedOptiScalerVersions();
+            var extras = _componentService.GetDownloadedExtrasVersions();
             var optiPatcher = _componentService.GetDownloadedOptiPatcherVersions();
-            var nukemfg     = _componentService.GetDownloadedNukemFGVersions();
-            var fakenvapi   = _componentService.GetDownloadedFakenvapiVersions();
+            var nukemfg = _componentService.GetDownloadedNukemFGVersions();
+            var fakenvapi = _componentService.GetDownloadedFakenvapiVersions();
             var dlssEnabler = _componentService.GetDownloadedDlssEnablerVersions();
-            var streamline  = _componentService.GetDownloadedStreamlineVersions();
-            var renodx      = _componentService.GetAllCachedRenodxEntries();
+            var streamline = _componentService.GetDownloadedStreamlineVersions();
+            var renodx = _componentService.GetAllCachedRenodxEntries();
             var dlssNrOnAmd = _dlssNrService.GetDownloadedVersions();
             var amdNrBridge = _amdNrBridgeService.GetDownloadedVersions();
-            var helixsr     = _componentService.GetDownloadedHelixSRVersions();
-            int total       = versions.Count + extras.Count + optiPatcher.Count + nukemfg.Count + fakenvapi.Count + dlssEnabler.Count + streamline.Count + renodx.Count + dlssNrOnAmd.Count + amdNrBridge.Count + helixsr.Count;
+            var helixsr = _componentService.GetDownloadedHelixSRVersions();
+            int total = versions.Count + extras.Count + optiPatcher.Count + nukemfg.Count + fakenvapi.Count + dlssEnabler.Count + streamline.Count + renodx.Count + dlssNrOnAmd.Count + amdNrBridge.Count + helixsr.Count;
             txtCacheInfo.Text = $"{total} items cached locally.";
         }
 
         // ── Delete ─────────────────────────────────────────────────────────────
 
-        private class VersionDeleteInfo
+        private enum CacheKind
+        {
+            OptiScaler, Extras, OptiPatcher, NukemFG, Fakenvapi, DlssEnabler,
+            Streamline, DlssEnablerMirror, Renodx, DlssNrOnAmd, DlssNrLinuxWrapper, AmdNrBridge, HelixSR,
+        }
+
+        private sealed class VersionDeleteInfo
         {
             /// <summary>The version string for every component except RenoDX, where this instead
             /// carries the per-game GameKey (see ComponentManagementService.GetRenodxCachePath).</summary>
             public string Version { get; set; } = "";
-            public bool IsExtras { get; set; }
-            public bool IsOptiPatcher { get; set; }
-            public bool IsNukemFG { get; set; }
-            public bool IsFakenvapi { get; set; }
-            public bool IsDlssEnabler { get; set; }
-            public bool IsStreamline { get; set; }
-            public bool IsDlssEnablerMirror { get; set; }
-            public bool IsRenodx { get; set; }
-            public bool IsDlssNrOnAmd { get; set; }
-            public bool IsDlssNrLinuxWrapper { get; set; }
-            public bool IsAmdNrBridge { get; set; }
-            public bool IsHelixSR { get; set; }
+            public CacheKind Kind { get; set; } = CacheKind.OptiScaler;
         }
 
         private async void BtnDelete_Click(object? sender, RoutedEventArgs e)
         {
-            if (sender is Button btn && btn.Tag is VersionDeleteInfo info)
+            if (sender is not Button btn || btn.Tag is not VersionDeleteInfo info) return;
+
+            var dialog = new ConfirmDialog(this, DeleteTitle(info), DeleteMessage(info), false);
+            if (!await dialog.ShowDialog<bool>(this)) return;
+
+            try
             {
-                string title, msg;
-                if (info.IsFakenvapi)
-                {
-                    title = "Delete Fakenvapi Version";
-                    msg = $"Are you sure you want to delete Fakenvapi '{info.Version}' from cache?";
-                }
-                else if (info.IsNukemFG)
-                {
-                    title = "Delete NukemFG Version";
-                    msg = $"Are you sure you want to delete NukemFG '{info.Version}' from cache?";
-                }
-                else if (info.IsDlssEnablerMirror)
-                {
-                    title = Application.Current?.FindResource("TxtDeleteDlssEnablerTitle") as string ?? "Delete DLSS Enabler Version";
-                    msg = string.Format(Application.Current?.FindResource("TxtDeleteDlssEnablerMsgFormat") as string ?? "Are you sure you want to delete DLSS Enabler '{0}' from cache?", info.Version);
-                }
-                else if (info.IsDlssEnabler)
-                {
-                    title = Application.Current?.FindResource("TxtDeleteDlssEnablerTitle") as string ?? "Delete DLSS Enabler Version";
-                    msg = string.Format(Application.Current?.FindResource("TxtDeleteDlssEnablerMsgFormat") as string ?? "Are you sure you want to delete DLSS Enabler '{0}' from cache?", info.Version);
-                }
-                else if (info.IsStreamline)
-                {
-                    title = Application.Current?.FindResource("TxtDeleteStreamlineTitle") as string ?? "Delete Streamline Version";
-                    msg = string.Format(Application.Current?.FindResource("TxtDeleteStreamlineMsgFormat") as string ?? "Are you sure you want to delete Streamline '{0}' from cache?", info.Version);
-                }
-                else if (info.IsExtras)
-                {
-                    title = "Delete FSR4 Extra";
-                    msg = $"Are you sure you want to delete FSR 4 Swap Extra {info.Version}?";
-                }
-                else if (info.IsRenodx)
-                {
-                    title = "Delete RenoDX Addon";
-                    msg = $"Are you sure you want to delete the RenoDX addon for '{info.Version}'?";
-                }
-                else if (info.IsDlssNrOnAmd)
-                {
-                    title = "Delete danielblnc/DLSS-NR-on-AMD Version";
-                    msg = $"Are you sure you want to delete danielblnc's mod '{info.Version}' from cache?";
-                }
-                else if (info.IsAmdNrBridge)
-                {
-                    title = "Delete AMD-NR-bridge Version";
-                    msg = $"Are you sure you want to delete AMD-NR-bridge '{info.Version}' from cache?";
-                }
-                else if (info.IsHelixSR)
-                {
-                    title = Application.Current?.FindResource("TxtDeleteHelixSRTitle") as string ?? "Delete HelixSR Version";
-                    msg = string.Format(Application.Current?.FindResource("TxtDeleteHelixSRMsgFormat") as string ?? "Are you sure you want to delete HelixSR '{0}' from cache?", info.Version);
-                }
-                else if (info.IsDlssNrLinuxWrapper)
-                {
-                    title = "Delete bulacha3/DLSS-NR-on-AMD-Linux Version";
-                    msg = $"Are you sure you want to delete the Linux fork '{info.Version}' from cache?";
-                }
-                else
-                {
-                    title = "Delete OptiScaler Version";
-                    msg = $"Are you sure you want to delete OptiScaler {info.Version} from cache?";
-                }
-
-                var dialog = new ConfirmDialog(this, title, msg, false);
-                var result = await dialog.ShowDialog<bool>(this);
-
-                if (result)
-                {
-                    try
-                    {
-                        if (info.IsFakenvapi)
-                            _componentService.DeleteFakenvapiCache(info.Version);
-                        else if (info.IsNukemFG)
-                            _componentService.DeleteNukemFGCache(info.Version);
-                        else if (info.IsDlssEnablerMirror)
-                            _componentService.DeleteDlssEnablerMirrorCache(info.Version);
-                        else if (info.IsDlssEnabler)
-                            _componentService.DeleteDlssEnablerCache(info.Version);
-                        else if (info.IsStreamline)
-                            _componentService.DeleteStreamlineCache(info.Version);
-                        else if (info.IsExtras)
-                            _componentService.DeleteExtrasCache(info.Version);
-                        else if (info.IsOptiPatcher)
-                            _componentService.DeleteOptiPatcherCache(info.Version);
-                        else if (info.IsRenodx)
-                            _componentService.DeleteRenodxCache(info.Version);
-                        else if (info.IsDlssNrOnAmd)
-                            _dlssNrService.DeleteCache(info.Version);
-                        else if (info.IsDlssNrLinuxWrapper)
-                            _dlssNrLinuxWrapperService.DeleteCache(info.Version);
-                        else if (info.IsAmdNrBridge)
-                            _amdNrBridgeService.DeleteCache(info.Version);
-                        else if (info.IsHelixSR)
-                            _componentService.DeleteHelixSRCache(info.Version);
-                        else
-                            _componentService.DeleteOptiScalerCache(info.Version);
-
-                        ShowSection(_currentSection);
-                        UpdateCacheInfo();
-                    }
-                    catch (Exception ex)
-                    {
-                        await new ConfirmDialog(this, "Error", $"Failed to delete version: {ex.Message}").ShowDialog<object>(this);
-                    }
-                }
+                DeleteCachedVersion(info);
+                ShowSection(_currentSection);
+                UpdateCacheInfo();
+            }
+            catch (Exception ex)
+            {
+                await new ConfirmDialog(this, "Error", $"Failed to delete version: {ex.Message}").ShowDialog<object>(this);
             }
         }
 
+        private static string DeleteTitle(VersionDeleteInfo info) => info.Kind switch
+        {
+            CacheKind.Fakenvapi => "Delete Fakenvapi Version",
+            CacheKind.NukemFG => "Delete NukemFG Version",
+            CacheKind.DlssEnablerMirror or CacheKind.DlssEnabler =>
+                Application.Current?.FindResource("TxtDeleteDlssEnablerTitle") as string ?? "Delete DLSS Enabler Version",
+            CacheKind.Streamline =>
+                Application.Current?.FindResource("TxtDeleteStreamlineTitle") as string ?? "Delete Streamline Version",
+            CacheKind.Extras => "Delete FSR4 Extra",
+            CacheKind.Renodx => "Delete RenoDX Addon",
+            CacheKind.DlssNrOnAmd => "Delete danielblnc/DLSS-NR-on-AMD Version",
+            CacheKind.AmdNrBridge => "Delete AMD-NR-bridge Version",
+            CacheKind.HelixSR =>
+                Application.Current?.FindResource("TxtDeleteHelixSRTitle") as string ?? "Delete HelixSR Version",
+            CacheKind.DlssNrLinuxWrapper => "Delete bulacha3/DLSS-NR-on-AMD-Linux Version",
+            _ => "Delete OptiScaler Version",
+        };
+
+        private static string DeleteMessage(VersionDeleteInfo info) => info.Kind switch
+        {
+            CacheKind.Fakenvapi => $"Are you sure you want to delete Fakenvapi '{info.Version}' from cache?",
+            CacheKind.NukemFG => $"Are you sure you want to delete NukemFG '{info.Version}' from cache?",
+            CacheKind.DlssEnablerMirror or CacheKind.DlssEnabler => string.Format(
+                Application.Current?.FindResource("TxtDeleteDlssEnablerMsgFormat") as string
+                    ?? "Are you sure you want to delete DLSS Enabler '{0}' from cache?", info.Version),
+            CacheKind.Streamline => string.Format(
+                Application.Current?.FindResource("TxtDeleteStreamlineMsgFormat") as string
+                    ?? "Are you sure you want to delete Streamline '{0}' from cache?", info.Version),
+            CacheKind.Extras => $"Are you sure you want to delete FSR 4 Swap Extra {info.Version}?",
+            CacheKind.Renodx => $"Are you sure you want to delete the RenoDX addon for '{info.Version}'?",
+            CacheKind.DlssNrOnAmd => $"Are you sure you want to delete danielblnc's mod '{info.Version}' from cache?",
+            CacheKind.AmdNrBridge => $"Are you sure you want to delete AMD-NR-bridge '{info.Version}' from cache?",
+            CacheKind.HelixSR => string.Format(
+                Application.Current?.FindResource("TxtDeleteHelixSRMsgFormat") as string
+                    ?? "Are you sure you want to delete HelixSR '{0}' from cache?", info.Version),
+            CacheKind.DlssNrLinuxWrapper => $"Are you sure you want to delete the Linux fork '{info.Version}' from cache?",
+            _ => $"Are you sure you want to delete OptiScaler {info.Version} from cache?",
+        };
+
+        private void DeleteCachedVersion(VersionDeleteInfo info)
+        {
+            switch (info.Kind)
+            {
+                case CacheKind.Fakenvapi: _componentService.DeleteFakenvapiCache(info.Version); break;
+                case CacheKind.NukemFG: _componentService.DeleteNukemFGCache(info.Version); break;
+                case CacheKind.DlssEnablerMirror: _componentService.DeleteDlssEnablerMirrorCache(info.Version); break;
+                case CacheKind.DlssEnabler: _componentService.DeleteDlssEnablerCache(info.Version); break;
+                case CacheKind.Streamline: _componentService.DeleteStreamlineCache(info.Version); break;
+                case CacheKind.Extras: _componentService.DeleteExtrasCache(info.Version); break;
+                case CacheKind.OptiPatcher: _componentService.DeleteOptiPatcherCache(info.Version); break;
+                case CacheKind.Renodx: _componentService.DeleteRenodxCache(info.Version); break;
+                case CacheKind.DlssNrOnAmd: _dlssNrService.DeleteCache(info.Version); break;
+                case CacheKind.DlssNrLinuxWrapper: _dlssNrLinuxWrapperService.DeleteCache(info.Version); break;
+                case CacheKind.AmdNrBridge: _amdNrBridgeService.DeleteCache(info.Version); break;
+                case CacheKind.HelixSR: _componentService.DeleteHelixSRCache(info.Version); break;
+                default: _componentService.DeleteOptiScalerCache(info.Version); break;
+            }
+        }
 
         // ── Import ─────────────────────────────────────────────────────────────
 
@@ -1764,7 +1715,7 @@ namespace OptiscalerClient.Views
                     : files[0].TryGetLocalPath();
                 if (string.IsNullOrEmpty(filePath)) return;
 
-                var overlay   = this.FindControl<Grid>("OverlayImporting");
+                var overlay = this.FindControl<Grid>("OverlayImporting");
                 if (overlay != null) overlay.IsVisible = true;
                 if (sender is Button btnSender) btnSender.IsEnabled = false;
 
@@ -1810,7 +1761,7 @@ namespace OptiscalerClient.Views
                 if (overlay != null) overlay.IsVisible = false;
                 if (sender is Button btnSender2) btnSender2.IsEnabled = true;
 
-                _currentFsr4Tab     = "fsr4-custom";
+                _currentFsr4Tab = "fsr4-custom";
                 _currentFsr4Variant = addDialog.SelectedVariant == Fsr4DllVariant.Fp8 ? "fsr4-fp8" : "fsr4-int8";
                 ShowSection("fsr4");
                 UpdateSidebarSelection("fsr4");

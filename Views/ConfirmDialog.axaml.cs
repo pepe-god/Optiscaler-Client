@@ -77,7 +77,7 @@ namespace OptiscalerClient.Views
 
                 var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
                 var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-                
+
                 this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
             }
 

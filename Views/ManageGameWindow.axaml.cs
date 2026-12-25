@@ -295,9 +295,9 @@ namespace OptiscalerClient.Views
 
                 var cmbProfile = this.FindControl<ComboBox>("CmbProfile");
                 var currentProfile = (cmbProfile?.SelectedItem as ComboBoxItem)?.Tag as OptiScalerProfile
-                    ?? new ProfileManagementService().GetDefaultProfile();
-                
-                var profileService = new ProfileManagementService();
+                    ?? AppServices.Profiles.GetDefaultProfile();
+
+                var profileService = AppServices.Profiles;
 
                 await new ViewIniWindow(iniPath, _game, currentProfile, profileService, persistedProfile =>
                 {
@@ -401,7 +401,7 @@ namespace OptiscalerClient.Views
 
             if (item.Tag is string tag && tag == NewProfileTag)
             {
-                var profileService = new ProfileManagementService();
+                var profileService = AppServices.Profiles;
                 var profiles = profileService.GetAllProfiles();
                 var fallbackName = _lastSelectedProfileName
                     ?? _defaultProfileName
@@ -653,59 +653,59 @@ namespace OptiscalerClient.Views
 
 
 
-    private async Task ExecuteInstallAsync(bool isManualMode)
-    {
-        // Facade: state and install sequencing now live in ManageGamePresenter.
-        await new ManageGamePresenter(new ManageGameHost(this)).RunAsync(isManualMode);
-    }
-
-    private sealed class ManageGameHost : IManageGameHost
-    {
-        private readonly ManageGameWindow _window;
-        public ManageGameHost(ManageGameWindow window) => _window = window;
-
-        public Window Owner => _window;
-        public Game Game => _window._game;
-        public DlssNrOnAmdService DlssNr => _window._dlssNrService;
-        public IGpuDetectionService? Gpu => _window._gpuService;
-        public HashSet<string> CustomVersions => _window._customVersions;
-        public List<string>? PreInstallCleanupSelectedFiles
+        private async Task ExecuteInstallAsync(bool isManualMode)
         {
-            get => _window._preInstallCleanupSelectedFiles;
-            set => _window._preInstallCleanupSelectedFiles = value;
+            // Facade: state and install sequencing now live in ManageGamePresenter.
+            await new ManageGamePresenter(new ManageGameHost(this)).RunAsync(isManualMode);
         }
-        public ComponentManagementService Components => AppServices.Components;
-        public GameInstallationService Installations => AppServices.Installations;
-        public FrameGenerationConfigurationService FrameGeneration => AppServices.FrameGeneration;
-        public IStorageProvider StorageProvider => _window.StorageProvider;
-        public T? FindControl<T>(string name) where T : Control => _window.FindControl<T>(name);
-        public string String(string key, string fallback) => _window.GetResourceString(key, fallback);
-        public void UpdateStatus() => _window.UpdateStatus();
-        public Task ShowToastAsync(string message) => _window.ShowToastAsync(message);
-        public Task ExecuteDllSwapAsync(bool isManualMode, string? extrasVersion, string? gameDir = null) => _window.ExecuteDllSwapAsync(isManualMode, extrasVersion!, gameDir);
-        public Task<bool> ConfirmAntiCheatRiskAsync() => _window.ConfirmAntiCheatRiskAsync();
-        public bool IsOptiScalerNoneSelected() => _window.IsOptiScalerNoneSelected();
-        public string? ResolveDanielModGameDir() => _window.ResolveDanielModGameDir();
-        public Task<bool> UninstallLinuxForkAsync(string gameDir) => _window.UninstallLinuxForkAsync(gameDir);
-        public Task<(bool Success, string? GameDir)> ExecuteLinuxWrapperInstallAsync(bool isModeB, bool isManualMode) => _window.ExecuteLinuxWrapperInstallAsync(isModeB, isManualMode);
-        public Task<bool> PrepareAmdNrBridgeVersionAsync() => _window.PrepareAmdNrBridgeVersionAsync();
-        public Task<string?> DownloadAndStageDanielModAsync(string version) => _window.DownloadAndStageDanielModAsync(version);
-        public Task CancelStagedDanielModInstallAsync(bool requiresElevation = false) => _window.CancelStagedDanielModInstallAsync(requiresElevation);
-        public Task<bool> RunDanielModAutoInstallAsync(bool isModeB) => _window.RunDanielModAutoInstallAsync(isModeB);
-        public void SetOptiScalerControlsLocked(bool locked) => _window.SetOptiScalerControlsLocked(locked);
-        public Task ExecuteHelixSRInstallAsync(bool isManualMode) => _window.ExecuteHelixSRInstallAsync(isManualMode);
-        public bool HasDlssgSm86PendingInstall() => _window.HasDlssgSm86PendingInstall();
-        public Task RunDlssgSm86StandaloneInstallAsync(bool isManualMode) => _window.RunDlssgSm86StandaloneInstallAsync(isManualMode);
-        public Task<string> ShowCorruptInstallWarningAsync() => _window.ShowCorruptInstallWarningAsync();
-        public Task<bool> RemoveDeselectedDlssgSm86Async() => _window.RemoveDeselectedDlssgSm86Async();
-        public bool NeedsScan { get => _window.NeedsScan; set => _window.NeedsScan = value; }
-        public string ResolveRenodxGameKey() => _window.ResolveRenodxGameKey();
-        public bool IsReshadeInstalledForGame(string? gameDir) => ManageGameWindow.IsReshadeInstalledForGame(gameDir);
-        public Task<List<string>?> ShowFsr4SwapSelectionAsync(List<(string FileName, string EffectLabel, bool ExistsAtDestination)> options) => _window.ShowFsr4SwapSelectionAsync(options);
-        public Task<bool> RunDlssgSm86InstallStepAsync(string? targetDirectory, bool showToast) => _window.RunDlssgSm86InstallStepAsync(targetDirectory, showToast);
-        public Task<bool> ApplyAmdNrBridgeAfterIniWriteAsync(string gameDir) => _window.ApplyAmdNrBridgeAfterIniWriteAsync(gameDir);
-        public void LoadComponents() => _window.LoadComponents();
-    }
+
+        private sealed class ManageGameHost : IManageGameHost
+        {
+            private readonly ManageGameWindow _window;
+            public ManageGameHost(ManageGameWindow window) => _window = window;
+
+            public Window Owner => _window;
+            public Game Game => _window._game;
+            public DlssNrOnAmdService DlssNr => _window._dlssNrService;
+            public IGpuDetectionService? Gpu => _window._gpuService;
+            public HashSet<string> CustomVersions => _window._customVersions;
+            public List<string>? PreInstallCleanupSelectedFiles
+            {
+                get => _window._preInstallCleanupSelectedFiles;
+                set => _window._preInstallCleanupSelectedFiles = value;
+            }
+            public ComponentManagementService Components => AppServices.Components;
+            public GameInstallationService Installations => AppServices.Installations;
+            public FrameGenerationConfigurationService FrameGeneration => AppServices.FrameGeneration;
+            public IStorageProvider StorageProvider => _window.StorageProvider;
+            public T? FindControl<T>(string name) where T : Control => _window.FindControl<T>(name);
+            public string String(string key, string fallback) => _window.GetResourceString(key, fallback);
+            public void UpdateStatus() => _window.UpdateStatus();
+            public Task ShowToastAsync(string message) => _window.ShowToastAsync(message);
+            public Task ExecuteDllSwapAsync(bool isManualMode, string? extrasVersion, string? gameDir = null) => _window.ExecuteDllSwapAsync(isManualMode, extrasVersion!, gameDir);
+            public Task<bool> ConfirmAntiCheatRiskAsync() => _window.ConfirmAntiCheatRiskAsync();
+            public bool IsOptiScalerNoneSelected() => _window.IsOptiScalerNoneSelected();
+            public string? ResolveDanielModGameDir() => _window.ResolveDanielModGameDir();
+            public Task<bool> UninstallLinuxForkAsync(string gameDir) => _window.UninstallLinuxForkAsync(gameDir);
+            public Task<(bool Success, string? GameDir)> ExecuteLinuxWrapperInstallAsync(bool isModeB, bool isManualMode) => _window.ExecuteLinuxWrapperInstallAsync(isModeB, isManualMode);
+            public Task<bool> PrepareAmdNrBridgeVersionAsync() => _window.PrepareAmdNrBridgeVersionAsync();
+            public Task<string?> DownloadAndStageDanielModAsync(string version) => _window.DownloadAndStageDanielModAsync(version);
+            public Task CancelStagedDanielModInstallAsync(bool requiresElevation = false) => _window.CancelStagedDanielModInstallAsync(requiresElevation);
+            public Task<bool> RunDanielModAutoInstallAsync(bool isModeB) => _window.RunDanielModAutoInstallAsync(isModeB);
+            public void SetOptiScalerControlsLocked(bool locked) => _window.SetOptiScalerControlsLocked(locked);
+            public Task ExecuteHelixSRInstallAsync(bool isManualMode) => _window.ExecuteHelixSRInstallAsync(isManualMode);
+            public bool HasDlssgSm86PendingInstall() => _window.HasDlssgSm86PendingInstall();
+            public Task RunDlssgSm86StandaloneInstallAsync(bool isManualMode) => _window.RunDlssgSm86StandaloneInstallAsync(isManualMode);
+            public Task<string> ShowCorruptInstallWarningAsync() => _window.ShowCorruptInstallWarningAsync();
+            public Task<bool> RemoveDeselectedDlssgSm86Async() => _window.RemoveDeselectedDlssgSm86Async();
+            public bool NeedsScan { get => _window.NeedsScan; set => _window.NeedsScan = value; }
+            public string ResolveRenodxGameKey() => _window.ResolveRenodxGameKey();
+            public bool IsReshadeInstalledForGame(string? gameDir) => ManageGameWindow.IsReshadeInstalledForGame(gameDir);
+            public Task<List<string>?> ShowFsr4SwapSelectionAsync(List<(string FileName, string EffectLabel, bool ExistsAtDestination)> options) => _window.ShowFsr4SwapSelectionAsync(options);
+            public Task<bool> RunDlssgSm86InstallStepAsync(string? targetDirectory, bool showToast) => _window.RunDlssgSm86InstallStepAsync(targetDirectory, showToast);
+            public Task<bool> ApplyAmdNrBridgeAfterIniWriteAsync(string gameDir) => _window.ApplyAmdNrBridgeAfterIniWriteAsync(gameDir);
+            public void LoadComponents() => _window.LoadComponents();
+        }
 
 
 

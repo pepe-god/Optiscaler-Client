@@ -27,7 +27,7 @@ namespace OptiscalerClient.Views
 
             // 100% Flicker-free startup strategy:
             this.Opacity = 0;
-            
+
             if (owner != null)
             {
                 var scaling = owner.DesktopScaling;
@@ -36,14 +36,14 @@ namespace OptiscalerClient.Views
 
                 var x = owner.Position.X + (owner.Bounds.Width * scaling - dialogW) / 2;
                 var y = owner.Position.Y + (owner.Bounds.Height * scaling - dialogH) / 2;
-                
+
                 this.Position = new PixelPoint((int)Math.Max(0, x), (int)Math.Max(0, y));
             }
 
             var titleBar = this.FindControl<Border>("TitleBar");
             if (titleBar != null)
             {
-                titleBar.PointerPressed += (s, e) => 
+                titleBar.PointerPressed += (s, e) =>
                 {
                     this.BeginMoveDrag(e);
                 };

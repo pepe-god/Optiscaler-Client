@@ -89,7 +89,7 @@ public partial class BulkInstallWindow : Window, IGamepadInputHost
 
         _componentService = componentService;
         _installService = installService;
-        _profileService = new ProfileManagementService();
+        _profileService = AppServices.Profiles;
         _ownerWindow = owner;
         _gameItems = new ObservableCollection<BulkGameItem>();
         _filteredGameItems = new ObservableCollection<BulkGameItem>();

@@ -56,9 +56,9 @@ public partial class GamepadNavigationHelper
 
         switch (GetGamesSubZone(focused))
         {
-            case GamesSubZone.Header:   HandleGamesHeaderInput(button, focused);          break;
-            case GamesSubZone.GameList: HandleGameListInput(button, focused);    break;
-            case GamesSubZone.GameGrid: HandleGameGridInput(button, focused);    break;
+            case GamesSubZone.Header: HandleGamesHeaderInput(button, focused); break;
+            case GamesSubZone.GameList: HandleGameListInput(button, focused); break;
+            case GamesSubZone.GameGrid: HandleGameGridInput(button, focused); break;
         }
     }
 
@@ -313,7 +313,7 @@ public partial class GamepadNavigationHelper
     private bool IsAtLeftHeaderEdge()
     {
         var topLevel = TopLevel.GetTopLevel(_window);
-        var focused  = topLevel?.FocusManager?.GetFocusedElement();
+        var focused = topLevel?.FocusManager?.GetFocusedElement();
         return focused == _window.FindControl<Button>("BtnScan");
     }
 
@@ -353,7 +353,7 @@ public partial class GamepadNavigationHelper
         if (saveHeader)
         {
             var topLevel = TopLevel.GetTopLevel(_window);
-            var current  = topLevel?.FocusManager?.GetFocusedElement();
+            var current = topLevel?.FocusManager?.GetFocusedElement();
             if (current != null)
                 _lastHeaderFocus = current;
         }
@@ -470,13 +470,13 @@ public partial class GamepadNavigationHelper
     /// </summary>
     private static void NavigateGrid(ListBox listBox, int deltaCol, int deltaRow)
     {
-        int current   = Math.Max(0, listBox.SelectedIndex);
-        int cols      = CountGridColumns(listBox);
+        int current = Math.Max(0, listBox.SelectedIndex);
+        int cols = CountGridColumns(listBox);
         int itemCount = listBox.ItemCount;
         if (itemCount == 0) return;
 
-        int row    = current / cols;
-        int col    = current % cols;
+        int row = current / cols;
+        int col = current % cols;
         int newCol = deltaCol != 0 ? Math.Clamp(col + deltaCol, 0, cols - 1) : col;
         int newRow = row + deltaRow;
 

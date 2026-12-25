@@ -104,6 +104,11 @@ public static class AppServices
     /// to build it instead of constructing a service from another service.</summary>
     public static ExclusionService CreateExclusions(string configPath) => new(configPath);
 
+    /// <summary>Metadata/cover lookups stay per-window (fresh cover-cache state) but share the
+    /// configured HTTP client and diagnostic sink so call sites don't repeat the wiring.</summary>
+    public static GameMetadataService CreateMetadataService() =>
+        new(Components, NetworkClientFactory, Diagnostics);
+
     /// <summary>Stateless cleaner for static helpers that have no instance collaborators.</summary>
     public static Installation.ResidualArtifactCleaner CreateResidualCleaner() => new();
 

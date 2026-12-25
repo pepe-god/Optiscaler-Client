@@ -373,7 +373,7 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
         var combo = this.FindControl<ComboBox>("CmbDlssEnablerVersion");
         if (combo == null) return;
 
-        var componentService = new ComponentManagementService();
+        var componentService = AppServices.Components;
         combo.Items.Clear();
         combo.Items.Add(new ComboBoxItem { Content = Resource("TxtSelectVersion", "-- Select version --"), Tag = "" });
 
@@ -430,7 +430,7 @@ public partial class FrameGenerationSettingsWindow : Window, IGamepadInputHost
         var combo = this.FindControl<ComboBox>("CmbStreamlineVersion");
         if (combo == null) return;
 
-        var componentService = new ComponentManagementService();
+        var componentService = AppServices.Components;
         combo.Items.Clear();
         combo.Items.Add(new ComboBoxItem { Content = "Latest version available", Tag = ComponentManagementService.LatestAvailableTag, Classes = { "SentinelOption" } });
 

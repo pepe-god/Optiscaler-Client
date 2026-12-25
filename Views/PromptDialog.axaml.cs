@@ -19,7 +19,7 @@ namespace OptiscalerClient.Views
             InitializeComponent();
             DialogDimHelper.Register(this);
             WindowScreenFitHelper.FitToScreen(this);
-            
+
             this.Opacity = 0;
             var titleBar = this.FindControl<Border>("TitleBar");
             if (titleBar != null) titleBar.PointerPressed += (s, e) => this.BeginMoveDrag(e);
@@ -33,7 +33,7 @@ namespace OptiscalerClient.Views
                     AnimationHelper.SetupPanelTransition(rootPanel);
                     rootPanel.Opacity = 1;
                 }
-                
+
                 var input = this.FindControl<TextBox>("TxtInput");
                 if (input != null)
                 {
@@ -44,10 +44,10 @@ namespace OptiscalerClient.Views
 
             var txtTitle = this.FindControl<TextBlock>("TxtTitle");
             if (txtTitle != null) txtTitle.Text = title;
-            
+
             var txtLabel = this.FindControl<TextBlock>("TxtLabel");
             if (txtLabel != null) txtLabel.Text = label;
-            
+
             var txtInput = this.FindControl<TextBox>("TxtInput");
             if (txtInput != null) txtInput.Text = defaultValue;
         }

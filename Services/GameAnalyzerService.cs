@@ -131,6 +131,274 @@ public class GameAnalyzerService
         }
     }
 
+    /// <summary>
+    /// Priority 0: detects OptiScaler/HelixSR/DLL-swap from the external backup store manifest.
+    /// Returns true when OptiScaler itself was found (callers then skip the file-based priorities).
+    /// </summary>
+    private bool TryDetectOptiscalerFromStore(Game game, HashSet<string> ignoredFiles, out bool blockedHeuristics)
+    {
+        blockedHeuristics = false;
+        // ── Priority 0: external backup store ──────────────────────────────
+        // A valid external backup means OptiScaler was installed (and tracked) by v1.0.5+.
+        // Check candidate game dirs derived from InstallPath / ExecutablePath.
+        {
+            var backupStore = AppServices.Backups;
+            var candidateDirs = new List<string?> { game.InstallPath };
+            if (!string.IsNullOrEmpty(game.ExecutablePath))
+                candidateDirs.Add(Path.GetDirectoryName(game.ExecutablePath));
+
+            // Lazily appended so the store scan only runs when the guesses above miss: the
+            // store is keyed by the directory OptiScaler was installed into, which for
+            // non-UE layouts (Cyberpunk 2077's bind) is neither of them — and with no
+            // ExecutablePath recorded, nothing here could reach it. Detection then fell
+            // through to the heuristic scan, which finds the files but reports the version
+            // read off disk instead of the manifest's, and disagreed with what uninstall
+            // could resolve. Same reverse lookup UninstallOptiScaler uses.
+            IEnumerable<string?> ResolveCandidates()
+            {
+                foreach (var c in candidateDirs) yield return c;
+                yield return backupStore.FindBackupDirUnder(game.InstallPath);
+            }
+
+            foreach (var candidate in ResolveCandidates().Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)))
+            {
+                if (backupStore.HasValidBackup(candidate!))
+                {
+                    var extManifest = backupStore.LoadManifest(candidate!);
+                    if (extManifest != null && string.Equals(extManifest.OperationStatus, "committed", StringComparison.OrdinalIgnoreCase))
+                    {
+                        // DLL-swap tracking is independent of OptiScaler's own install status —
+                        // a manifest can carry either flag, or both, at once (see
+                        // GameInstallationService.SwapFsr4Dll).
+                        if (extManifest.IncludesDllSwap)
+                        {
+                            game.IsFsr4DllSwapped = true;
+                            game.Fsr4DllSwapTargetFileName = extManifest.DllSwapTargetFileName;
+                            if (!string.IsNullOrEmpty(extManifest.DllSwapExtrasVersion))
+                                game.Fsr4ExtraVersion = extManifest.DllSwapExtrasVersion;
+                        }
+
+                        if (extManifest.IncludesHelixSR)
+                        {
+                            game.IsHelixSRInstalled = true;
+                            if (!string.IsNullOrEmpty(extManifest.HelixSRVersion))
+                            {
+                                game.HelixSRVersion = extManifest.HelixSRVersion;
+                                if (string.IsNullOrEmpty(game.OptiscalerVersion))
+                                    game.OptiscalerVersion = extManifest.HelixSRVersion;
+                            }
+                            blockedHeuristics = true;
+                        }
+
+                        if (extManifest.IncludesOptiscaler)
+                        {
+                            game.IsOptiscalerInstalled = true;
+                            if (!string.IsNullOrEmpty(extManifest.OptiscalerVersion))
+                                game.OptiscalerVersion = extManifest.OptiscalerVersion;
+
+                            // The manifest's own recorded install dir is authoritative - candidate
+                            // (InstallPath/ExecutablePath's dir) can differ from where OptiScaler
+                            // actually landed (e.g. UE games installing into Binaries\Win64), which
+                            // would silently break every path comparison below.
+                            var extInstallDir = !string.IsNullOrEmpty(extManifest.InstalledGameDirectory) && Directory.Exists(extManifest.InstalledGameDirectory)
+                                ? extManifest.InstalledGameDirectory
+                                : candidate!;
+                            foreach (var f in ClientWrittenFiles(extManifest))
+                                ignoredFiles.Add(Path.GetFullPath(Path.Combine(extInstallDir, f)));
+                            blockedHeuristics = true;
+                            _diagnostics.Log($"[Analyzer] Priority 0 (external store) detected OptiScaler {extManifest.OptiscalerVersion} for '{game.Name}'");
+                            return true;
+                        }
+
+                        // Manifest found and processed (swap-only, or neither flag set) —
+                        // don't consider a second candidate dir for the same game, but do
+                        // fall through to the normal OptiScaler detection below since this
+                        // manifest didn't establish that status one way or the other.
+                        break;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    /// <summary>
+    /// Priorities 1-3.5: manifest, runtime log, OptiScaler.ini and proxy-DLL version probing.
+    /// </summary>
+    private void DetectOptiscalerFromFiles(
+        Game game,
+        Dictionary<string, List<string>> collectedFiles,
+        HashSet<string> ignoredFiles,
+        ref bool blockHeuristicFallbackDetection)
+    {
+        // ── Priority 1: manifest ────────────────────────────────────────────
+        var manifestFiles = collectedFiles.TryGetValue("optiscaler_manifest.json", out var mf) ? mf.ToArray() : Array.Empty<string>();
+        if (manifestFiles.Length > 0)
+        {
+            try
+            {
+                var manifestJson = File.ReadAllText(manifestFiles[0]);
+                var manifest = AppJson.Deserialize<Models.InstallationManifest>(manifestJson);
+                if (manifest != null)
+                {
+                    // Only a committed manifest should be treated as a valid installation.
+                    var isCommitted = string.Equals(
+                        manifest.OperationStatus,
+                        "committed",
+                        StringComparison.OrdinalIgnoreCase);
+
+                    if (!isCommitted)
+                    {
+                        blockHeuristicFallbackDetection = true;
+                        try
+                        {
+                            var installer = _installations();
+                            installer.RecoverIncompleteInstallIfNeeded(game.InstallPath);
+                        }
+                        catch
+                        {
+                            // Ignore recovery errors here; we'll just avoid false positives
+                            // from fallback detection for this analysis pass.
+                        }
+                    }
+
+                    // Determine absolute game directory to validate expected markers and ignored files.
+                    string originDir = string.IsNullOrEmpty(manifest.InstalledGameDirectory)
+                        ? Path.GetDirectoryName(Path.GetDirectoryName(manifestFiles[0]))!
+                        : manifest.InstalledGameDirectory;
+
+                    var markersLookValid = true;
+                    if (isCommitted && !string.IsNullOrEmpty(originDir))
+                    {
+                        var markers = manifest.ExpectedFinalMarkers ?? new List<string>();
+                        if (markers.Count > 0)
+                        {
+                            markersLookValid = markers.Any(rel =>
+                            {
+                                try
+                                {
+                                    return File.Exists(Path.Combine(originDir, rel));
+                                }
+                                catch
+                                {
+                                    return false;
+                                }
+                            });
+                        }
+                    }
+
+                    if (isCommitted && markersLookValid)
+                    {
+                        game.IsOptiscalerInstalled = true;
+                        if (!string.IsNullOrEmpty(manifest.OptiscalerVersion))
+                            game.OptiscalerVersion = manifest.OptiscalerVersion;
+                        if (manifest.IncludesHelixSR || (game.OptiscalerVersion != null && game.OptiscalerVersion.Contains("HelixSR", StringComparison.OrdinalIgnoreCase)) ||
+                            (!string.IsNullOrEmpty(originDir) && File.Exists(Path.Combine(originDir, "HelixSR", "helixsr.dll"))))
+                        {
+                            game.IsHelixSRInstalled = true;
+                            if (!string.IsNullOrEmpty(manifest.HelixSRVersion))
+                            {
+                                game.HelixSRVersion = manifest.HelixSRVersion;
+                                if (string.IsNullOrEmpty(game.OptiscalerVersion))
+                                    game.OptiscalerVersion = manifest.HelixSRVersion;
+                            }
+                            else if (string.IsNullOrEmpty(game.HelixSRVersion) && !string.IsNullOrEmpty(game.OptiscalerVersion))
+                            {
+                                game.HelixSRVersion = game.OptiscalerVersion;
+                            }
+                        }
+
+                        if (!string.IsNullOrEmpty(originDir))
+                        {
+                            foreach (var relFile in ClientWrittenFiles(manifest))
+                            {
+                                ignoredFiles.Add(Path.GetFullPath(Path.Combine(originDir, relFile)));
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Log($"[Analyzer] Corrupt manifest in '{game.InstallPath}': {ex.Message}");
+            }
+        }
+
+        // ── Priority 2: runtime log (overrides if it has richer version info) ──
+        if (!blockHeuristicFallbackDetection &&
+            (!game.IsOptiscalerInstalled || string.IsNullOrEmpty(game.OptiscalerVersion)))
+        {
+            try
+            {
+                var logs = collectedFiles.TryGetValue("optiscaler.log", out var lf) ? lf.ToArray() : Array.Empty<string>();
+                if (logs.Length > 0)
+                {
+                    // Example log line: "[2024-...] [Init] OptiScaler v0.7.0-rc1"
+                    foreach (var line in File.ReadLines(logs[0]).Take(10))
+                    {
+                        if (line.Contains("OptiScaler v", StringComparison.OrdinalIgnoreCase))
+                        {
+                            var idx = line.IndexOf("OptiScaler v", StringComparison.OrdinalIgnoreCase);
+                            if (idx != -1)
+                            {
+                                var verPart = line.Substring(idx + 12).Trim();
+                                var endIdx = verPart.IndexOfAny(new[] { ' ', '\t', '\r', '\n' });
+                                if (endIdx != -1) verPart = verPart.Substring(0, endIdx);
+                                if (!string.IsNullOrEmpty(verPart))
+                                {
+                                    game.IsOptiscalerInstalled = true;
+                                    game.OptiscalerVersion = verPart;
+                                }
+                                break;
+                            }
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _diagnostics.Log($"[Analyzer] Error reading OptiScaler log for '{game.Name}': {ex.Message}");
+            }
+        }
+
+        // ── Priority 3: OptiScaler.ini presence (last resort for install status) ──
+        if (!blockHeuristicFallbackDetection && !game.IsOptiscalerInstalled)
+        {
+            var iniFiles = collectedFiles.TryGetValue("OptiScaler.ini", out var inf) ? inf.ToArray() : Array.Empty<string>();
+            if (iniFiles.Length > 0)
+                game.IsOptiscalerInstalled = true;
+        }
+
+        // ── Priority 3.5: read version from OptiScaler's proxy DLL (co-located with the
+        // ini) when no manifest/log yielded one — e.g. installed from another OS on a
+        // shared game disk, so the AppData backup-store manifest isn't reachable here. ──
+        if (game.IsOptiscalerInstalled && string.IsNullOrEmpty(game.OptiscalerVersion))
+        {
+            var iniFiles = collectedFiles.TryGetValue("OptiScaler.ini", out var inf2) ? inf2.ToArray() : Array.Empty<string>();
+            if (iniFiles.Length > 0)
+            {
+                var iniDir = Path.GetDirectoryName(iniFiles[0]);
+                if (!string.IsNullOrEmpty(iniDir))
+                {
+                    foreach (var dllName in _optiscalerInjectionNames)
+                    {
+                        if (!collectedFiles.TryGetValue(dllName, out var dllFiles)) continue;
+                        var dllPath = dllFiles.FirstOrDefault(f => string.Equals(Path.GetDirectoryName(f), iniDir, StringComparison.OrdinalIgnoreCase));
+                        if (dllPath == null) continue;
+
+                        var verStr = ExtractOptiscalerVersionFromBinary(dllPath);
+                        if (!string.IsNullOrEmpty(verStr))
+                        {
+                            game.OptiscalerVersion = verStr;
+                            _diagnostics.Log($"[Analyzer] Priority 3.5 (proxy DLL '{dllName}') detected OptiScaler {verStr} for '{game.Name}'");
+                            break;
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     public void AnalyzeGame(Game game, bool forceRefresh = false)
     {
         if (string.IsNullOrEmpty(game.InstallPath) || !Directory.Exists(game.InstallPath))
@@ -193,259 +461,20 @@ public class GameAnalyzerService
             // Do this first so we can ignore its installed files when looking for native DLLs
             try
             {
-                // ── Priority 0: external backup store ──────────────────────────────
-                // A valid external backup means OptiScaler was installed (and tracked) by v1.0.5+.
-                // Check candidate game dirs derived from InstallPath / ExecutablePath.
+                if (TryDetectOptiscalerFromStore(game, ignoredFiles, out var storeBlockedHeuristics))
                 {
-                    var backupStore = AppServices.Backups;
-                    var candidateDirs = new List<string?> { game.InstallPath };
-                    if (!string.IsNullOrEmpty(game.ExecutablePath))
-                        candidateDirs.Add(Path.GetDirectoryName(game.ExecutablePath));
-
-                    // Lazily appended so the store scan only runs when the guesses above miss: the
-                    // store is keyed by the directory OptiScaler was installed into, which for
-                    // non-UE layouts (Cyberpunk 2077's bind) is neither of them — and with no
-                    // ExecutablePath recorded, nothing here could reach it. Detection then fell
-                    // through to the heuristic scan, which finds the files but reports the version
-                    // read off disk instead of the manifest's, and disagreed with what uninstall
-                    // could resolve. Same reverse lookup UninstallOptiScaler uses.
-                    IEnumerable<string?> ResolveCandidates()
-                    {
-                        foreach (var c in candidateDirs) yield return c;
-                        yield return backupStore.FindBackupDirUnder(game.InstallPath);
-                    }
-
-                    foreach (var candidate in ResolveCandidates().Where(d => !string.IsNullOrEmpty(d) && Directory.Exists(d)))
-                    {
-                        if (backupStore.HasValidBackup(candidate!))
-                        {
-                            var extManifest = backupStore.LoadManifest(candidate!);
-                            if (extManifest != null && string.Equals(extManifest.OperationStatus, "committed", StringComparison.OrdinalIgnoreCase))
-                            {
-                                // DLL-swap tracking is independent of OptiScaler's own install status —
-                                // a manifest can carry either flag, or both, at once (see
-                                // GameInstallationService.SwapFsr4Dll).
-                                if (extManifest.IncludesDllSwap)
-                                {
-                                    game.IsFsr4DllSwapped = true;
-                                    game.Fsr4DllSwapTargetFileName = extManifest.DllSwapTargetFileName;
-                                    if (!string.IsNullOrEmpty(extManifest.DllSwapExtrasVersion))
-                                        game.Fsr4ExtraVersion = extManifest.DllSwapExtrasVersion;
-                                }
-
-                                if (extManifest.IncludesOptiscaler)
-                                {
-                                    game.IsOptiscalerInstalled = true;
-                                    if (!string.IsNullOrEmpty(extManifest.OptiscalerVersion))
-                                        game.OptiscalerVersion = extManifest.OptiscalerVersion;
-
-                                    // The manifest's own recorded install dir is authoritative - candidate
-                                    // (InstallPath/ExecutablePath's dir) can differ from where OptiScaler
-                                    // actually landed (e.g. UE games installing into Binaries\Win64), which
-                                    // would silently break every path comparison below.
-                                    var extInstallDir = !string.IsNullOrEmpty(extManifest.InstalledGameDirectory) && Directory.Exists(extManifest.InstalledGameDirectory)
-                                        ? extManifest.InstalledGameDirectory
-                                        : candidate!;
-                                    foreach (var f in ClientWrittenFiles(extManifest))
-                                        ignoredFiles.Add(Path.GetFullPath(Path.Combine(extInstallDir, f)));
-                                    blockHeuristicFallbackDetection = true;
-                                    _diagnostics.Log($"[Analyzer] Priority 0 (external store) detected OptiScaler {extManifest.OptiscalerVersion} for '{game.Name}'");
-                                    goto detectOtherComponents;
-                                }
-                                if (extManifest.IncludesHelixSR)
-                                {
-                                    game.IsHelixSRInstalled = true;
-                                    if (!string.IsNullOrEmpty(extManifest.HelixSRVersion))
-                                    {
-                                        game.HelixSRVersion = extManifest.HelixSRVersion;
-                                        if (string.IsNullOrEmpty(game.OptiscalerVersion))
-                                            game.OptiscalerVersion = extManifest.HelixSRVersion;
-                                    }
-                                    blockHeuristicFallbackDetection = true;
-                                }
-
-                                // Manifest found and processed (swap-only, or neither flag set) —
-                                // don't consider a second candidate dir for the same game, but do
-                                // fall through to the normal OptiScaler detection below since this
-                                // manifest didn't establish that status one way or the other.
-                                break;
-                            }
-                        }
-                    }
+                    blockHeuristicFallbackDetection = true;
                 }
-
-                // ── Priority 1: manifest ────────────────────────────────────────────
-                var manifestFiles = collectedFiles.TryGetValue("optiscaler_manifest.json", out var mf) ? mf.ToArray() : Array.Empty<string>();
-                if (manifestFiles.Length > 0)
+                else
                 {
-                    try
-                    {
-                        var manifestJson = File.ReadAllText(manifestFiles[0]);
-                        var manifest = AppJson.Deserialize<Models.InstallationManifest>(manifestJson);
-                        if (manifest != null)
-                        {
-                            // Only a committed manifest should be treated as a valid installation.
-                            var isCommitted = string.Equals(
-                                manifest.OperationStatus,
-                                "committed",
-                                StringComparison.OrdinalIgnoreCase);
-
-                            if (!isCommitted)
-                            {
-                                blockHeuristicFallbackDetection = true;
-                                try
-                                {
-                                    var installer = _installations();
-                                    installer.RecoverIncompleteInstallIfNeeded(game.InstallPath);
-                                }
-                                catch
-                                {
-                                    // Ignore recovery errors here; we'll just avoid false positives
-                                    // from fallback detection for this analysis pass.
-                                }
-                            }
-
-                            // Determine absolute game directory to validate expected markers and ignored files.
-                            string originDir = string.IsNullOrEmpty(manifest.InstalledGameDirectory)
-                                ? Path.GetDirectoryName(Path.GetDirectoryName(manifestFiles[0]))!
-                                : manifest.InstalledGameDirectory;
-
-                            var markersLookValid = true;
-                            if (isCommitted && !string.IsNullOrEmpty(originDir))
-                            {
-                                var markers = manifest.ExpectedFinalMarkers ?? new List<string>();
-                                if (markers.Count > 0)
-                                {
-                                    markersLookValid = markers.Any(rel =>
-                                    {
-                                        try
-                                        {
-                                            return File.Exists(Path.Combine(originDir, rel));
-                                        }
-                                        catch
-                                        {
-                                            return false;
-                                        }
-                                    });
-                                }
-                            }
-
-                            if (isCommitted && markersLookValid)
-                            {
-                                game.IsOptiscalerInstalled = true;
-                                if (!string.IsNullOrEmpty(manifest.OptiscalerVersion))
-                                    game.OptiscalerVersion = manifest.OptiscalerVersion;
-                                if (manifest.IncludesHelixSR || (game.OptiscalerVersion != null && game.OptiscalerVersion.Contains("HelixSR", StringComparison.OrdinalIgnoreCase)) ||
-                                    (!string.IsNullOrEmpty(originDir) && File.Exists(Path.Combine(originDir, "HelixSR", "helixsr.dll"))))
-                                {
-                                    game.IsHelixSRInstalled = true;
-                                    if (!string.IsNullOrEmpty(manifest.HelixSRVersion))
-                                    {
-                                        game.HelixSRVersion = manifest.HelixSRVersion;
-                                        if (string.IsNullOrEmpty(game.OptiscalerVersion))
-                                            game.OptiscalerVersion = manifest.HelixSRVersion;
-                                    }
-                                    else if (string.IsNullOrEmpty(game.HelixSRVersion) && !string.IsNullOrEmpty(game.OptiscalerVersion))
-                                    {
-                                        game.HelixSRVersion = game.OptiscalerVersion;
-                                    }
-                                }
-
-                                if (!string.IsNullOrEmpty(originDir))
-                                {
-                                    foreach (var relFile in ClientWrittenFiles(manifest))
-                                    {
-                                        ignoredFiles.Add(Path.GetFullPath(Path.Combine(originDir, relFile)));
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _diagnostics.Log($"[Analyzer] Corrupt manifest in '{game.InstallPath}': {ex.Message}");
-                    }
-                }
-
-                // ── Priority 2: runtime log (overrides if it has richer version info) ──
-                if (!blockHeuristicFallbackDetection &&
-                    (!game.IsOptiscalerInstalled || string.IsNullOrEmpty(game.OptiscalerVersion)))
-                {
-                    try
-                    {
-                        var logs = collectedFiles.TryGetValue("optiscaler.log", out var lf) ? lf.ToArray() : Array.Empty<string>();
-                        if (logs.Length > 0)
-                        {
-                            // Example log line: "[2024-...] [Init] OptiScaler v0.7.0-rc1"
-                            foreach (var line in File.ReadLines(logs[0]).Take(10))
-                            {
-                                if (line.Contains("OptiScaler v", StringComparison.OrdinalIgnoreCase))
-                                {
-                                    var idx = line.IndexOf("OptiScaler v", StringComparison.OrdinalIgnoreCase);
-                                    if (idx != -1)
-                                    {
-                                        var verPart = line.Substring(idx + 12).Trim();
-                                        var endIdx = verPart.IndexOfAny(new[] { ' ', '\t', '\r', '\n' });
-                                        if (endIdx != -1) verPart = verPart.Substring(0, endIdx);
-                                        if (!string.IsNullOrEmpty(verPart))
-                                        {
-                                            game.IsOptiscalerInstalled = true;
-                                            game.OptiscalerVersion = verPart;
-                                        }
-                                        break;
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    catch (Exception ex)
-                    {
-                        _diagnostics.Log($"[Analyzer] Error reading OptiScaler log for '{game.Name}': {ex.Message}");
-                    }
-                }
-
-                // ── Priority 3: OptiScaler.ini presence (last resort for install status) ──
-                if (!blockHeuristicFallbackDetection && !game.IsOptiscalerInstalled)
-                {
-                    var iniFiles = collectedFiles.TryGetValue("OptiScaler.ini", out var inf) ? inf.ToArray() : Array.Empty<string>();
-                    if (iniFiles.Length > 0)
-                        game.IsOptiscalerInstalled = true;
-                }
-
-                // ── Priority 3.5: read version from OptiScaler's proxy DLL (co-located with the
-                // ini) when no manifest/log yielded one — e.g. installed from another OS on a
-                // shared game disk, so the AppData backup-store manifest isn't reachable here. ──
-                if (game.IsOptiscalerInstalled && string.IsNullOrEmpty(game.OptiscalerVersion))
-                {
-                    var iniFiles = collectedFiles.TryGetValue("OptiScaler.ini", out var inf2) ? inf2.ToArray() : Array.Empty<string>();
-                    if (iniFiles.Length > 0)
-                    {
-                        var iniDir = Path.GetDirectoryName(iniFiles[0]);
-                        if (!string.IsNullOrEmpty(iniDir))
-                        {
-                            foreach (var dllName in _optiscalerInjectionNames)
-                            {
-                                if (!collectedFiles.TryGetValue(dllName, out var dllFiles)) continue;
-                                var dllPath = dllFiles.FirstOrDefault(f => string.Equals(Path.GetDirectoryName(f), iniDir, StringComparison.OrdinalIgnoreCase));
-                                if (dllPath == null) continue;
-
-                                var verStr = ExtractOptiscalerVersionFromBinary(dllPath);
-                                if (!string.IsNullOrEmpty(verStr))
-                                {
-                                    game.OptiscalerVersion = verStr;
-                                    _diagnostics.Log($"[Analyzer] Priority 3.5 (proxy DLL '{dllName}') detected OptiScaler {verStr} for '{game.Name}'");
-                                    break;
-                                }
-                            }
-                        }
-                    }
+                    blockHeuristicFallbackDetection = storeBlockedHeuristics;
+                    DetectOptiscalerFromFiles(game, collectedFiles, ignoredFiles, ref blockHeuristicFallbackDetection);
                 }
             }
             catch (Exception ex)
             {
                 _diagnostics.Log($"[Analyzer] OptiScaler detection error for '{game.Name}': {ex.Message}");
             }
-            detectOtherComponents:
             FindBestVersionFromCollected(game, collectedFiles, _dlssNames, ignoredFiles, (g, path, ver) =>
             {
                 g.DlssPath = path;

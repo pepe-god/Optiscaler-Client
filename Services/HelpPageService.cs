@@ -26,12 +26,12 @@ namespace OptiscalerClient.Services
                 }
 
                 _config = AppJson.Deserialize<HelpPageConfig>(json);
-                
+
                 if (_config?.Pages != null)
                 {
                     System.Diagnostics.Debug.WriteLine($"[HelpPageService] Loaded {_config.Pages.Count} pages from JSON");
                 }
-                
+
                 return _config?.Pages ?? GetDefaultPages();
             }
             catch (Exception ex)

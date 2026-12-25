@@ -402,73 +402,73 @@ namespace OptiscalerClient.Views
 
         private void ReseedQuickInstallFrameGeneration(Game selectedGame)
         {
-// Re-seed from the configured default (cloned, so ApplyFrameGenerationSettings
-// below stamping AppliedAtUtc on it doesn't mutate the shared default object)
-// whenever this game's FG hasn't actually been applied yet — same AppliedAtUtc
-// check as ManageGameWindow.SetupFrameGenerationButton (IsOptiscalerInstalled is
-// always false here, we're in the install branch, so that half of that check is
-// implied). Without this, a game whose FrameGenerationSettings was ever touched
-// (e.g. just by opening Manage once) stayed frozen on that stale snapshot forever
-// and silently ignored any default configured afterward — Quick Install only
-// picked up a new default after Manage happened to be reopened for that game.
-var defaultFgSettings = _componentService.Config.DefaultFrameGenerationSettings;
-if ((selectedGame.FrameGenerationSettings == null || selectedGame.FrameGenerationSettings.AppliedAtUtc == null) && defaultFgSettings != null)
-{
-    selectedGame.FrameGenerationSettings = new GameFrameGenerationSettings
-    {
-        Route = defaultFgSettings.Route,
-        Output = defaultFgSettings.Output,
-        MultiFrameMode = defaultFgSettings.MultiFrameMode,
-        AdvancedMode = defaultFgSettings.AdvancedMode,
-        DynamicTargetFps = defaultFgSettings.DynamicTargetFps,
-        NvngxReplacement = defaultFgSettings.NvngxReplacement,
-        DlssEnablerVersion = defaultFgSettings.DlssEnablerVersion
-    };
-}
+            // Re-seed from the configured default (cloned, so ApplyFrameGenerationSettings
+            // below stamping AppliedAtUtc on it doesn't mutate the shared default object)
+            // whenever this game's FG hasn't actually been applied yet — same AppliedAtUtc
+            // check as ManageGameWindow.SetupFrameGenerationButton (IsOptiscalerInstalled is
+            // always false here, we're in the install branch, so that half of that check is
+            // implied). Without this, a game whose FrameGenerationSettings was ever touched
+            // (e.g. just by opening Manage once) stayed frozen on that stale snapshot forever
+            // and silently ignored any default configured afterward — Quick Install only
+            // picked up a new default after Manage happened to be reopened for that game.
+            var defaultFgSettings = _componentService.Config.DefaultFrameGenerationSettings;
+            if ((selectedGame.FrameGenerationSettings == null || selectedGame.FrameGenerationSettings.AppliedAtUtc == null) && defaultFgSettings != null)
+            {
+                selectedGame.FrameGenerationSettings = new GameFrameGenerationSettings
+                {
+                    Route = defaultFgSettings.Route,
+                    Output = defaultFgSettings.Output,
+                    MultiFrameMode = defaultFgSettings.MultiFrameMode,
+                    AdvancedMode = defaultFgSettings.AdvancedMode,
+                    DynamicTargetFps = defaultFgSettings.DynamicTargetFps,
+                    NvngxReplacement = defaultFgSettings.NvngxReplacement,
+                    DlssEnablerVersion = defaultFgSettings.DlssEnablerVersion
+                };
+            }
         }
 
         private async Task<string?> ResolveDlssEnablerCacheForQuickInstallAsync(Game selectedGame, bool mfgWithEnabler)
         {
-var quickInstallDlssEnablerCacheDir = string.Empty;
-if (mfgWithEnabler)
-{
-    var enablerVersion = selectedGame.FrameGenerationSettings!.DlssEnablerVersion;
-    if (string.IsNullOrEmpty(enablerVersion))
-    {
-        HideToast();
-        await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
-            GetResourceString("TxtNoDlssEnablerVersionSelected", "No DLSS Enabler version selected. Configure Frame Generation for this game first."),
-            isAlert: true).ShowDialog<bool>(this);
-        return null;
-    }
+            var quickInstallDlssEnablerCacheDir = string.Empty;
+            if (mfgWithEnabler)
+            {
+                var enablerVersion = selectedGame.FrameGenerationSettings!.DlssEnablerVersion;
+                if (string.IsNullOrEmpty(enablerVersion))
+                {
+                    HideToast();
+                    await new ConfirmDialog(this, GetResourceString("TxtError", "Error"),
+                        GetResourceString("TxtNoDlssEnablerVersionSelected", "No DLSS Enabler version selected. Configure Frame Generation for this game first."),
+                        isAlert: true).ShowDialog<bool>(this);
+                    return null;
+                }
 
-    if (ComponentManagementService.IsDlssEnablerMirrorTag(enablerVersion))
-    {
-        var mirrorVersion = ComponentManagementService.StripDlssEnablerMirrorTag(enablerVersion);
-        quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerMirrorCachePath(mirrorVersion);
-        if (!_componentService.IsDlssEnablerMirrorCached(mirrorVersion))
-        {
-            try
-            {
-                ShowToast($"Downloading DLSS Enabler v{mirrorVersion}...", showProgress: true, progressPercent: 0);
-                var dlssEnablerProgress = new Progress<double>(p =>
-                    UpdateToastProgress($"Downloading DLSS Enabler v{mirrorVersion}... {(int)p}%", p));
-                quickInstallDlssEnablerCacheDir = await _componentService.DownloadDlssEnablerMirrorAsync(mirrorVersion, dlssEnablerProgress);
+                if (ComponentManagementService.IsDlssEnablerMirrorTag(enablerVersion))
+                {
+                    var mirrorVersion = ComponentManagementService.StripDlssEnablerMirrorTag(enablerVersion);
+                    quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerMirrorCachePath(mirrorVersion);
+                    if (!_componentService.IsDlssEnablerMirrorCached(mirrorVersion))
+                    {
+                        try
+                        {
+                            ShowToast($"Downloading DLSS Enabler v{mirrorVersion}...", showProgress: true, progressPercent: 0);
+                            var dlssEnablerProgress = new Progress<double>(p =>
+                                UpdateToastProgress($"Downloading DLSS Enabler v{mirrorVersion}... {(int)p}%", p));
+                            quickInstallDlssEnablerCacheDir = await _componentService.DownloadDlssEnablerMirrorAsync(mirrorVersion, dlssEnablerProgress);
+                        }
+                        catch (Exception downloadEx)
+                        {
+                            HideToast();
+                            await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), downloadEx.Message, isAlert: true)
+                                .ShowDialog<bool>(this);
+                            return null;
+                        }
+                    }
+                }
+                else
+                {
+                    quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerCachePath(enablerVersion);
+                }
             }
-            catch (Exception downloadEx)
-            {
-                HideToast();
-                await new ConfirmDialog(this, GetResourceString("TxtError", "Error"), downloadEx.Message, isAlert: true)
-                    .ShowDialog<bool>(this);
-                return null;
-            }
-        }
-    }
-    else
-    {
-        quickInstallDlssEnablerCacheDir = _componentService.GetDlssEnablerCachePath(enablerVersion);
-    }
-}
 
             return quickInstallDlssEnablerCacheDir;
         }

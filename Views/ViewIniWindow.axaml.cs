@@ -52,9 +52,9 @@ namespace OptiscalerClient.Views
 
         private void InitializeComponent() => AvaloniaXamlLoader.Load(this);
 
-        public ViewIniWindow() 
+        public ViewIniWindow()
         {
-            InitializeComponent(); 
+            InitializeComponent();
             _schemaLookup = new Dictionary<(string, string), Views.SchemaSetting>();
         }
 
@@ -65,7 +65,7 @@ namespace OptiscalerClient.Views
             _currentProfile = currentProfile;
             _profileService = profileService;
             _onProfilePersisted = onProfilePersisted;
-            
+
             _schemaLookup = SchemaSettingControlFactory.LoadCanonicalSchemaLookup();
 
             DialogDimHelper.Register(this);
@@ -106,29 +106,29 @@ namespace OptiscalerClient.Views
             if (cmbSave != null)
             {
                 cmbSave.Items.Clear();
-                
-                var overrideItem = new ComboBoxItem 
-                { 
-                    Content = GetResourceString("TxtViewIniSaveOverride", "Override current profile"), 
-                    Tag = "override" 
+
+                var overrideItem = new ComboBoxItem
+                {
+                    Content = GetResourceString("TxtViewIniSaveOverride", "Override current profile"),
+                    Tag = "override"
                 };
-                
+
                 if (_currentProfile != null && _currentProfile.IsBuiltIn)
                 {
                     overrideItem.IsEnabled = false;
                     ToolTip.SetTip(overrideItem, GetResourceString("TxtViewIniSaveOverrideDisabledTooltip", "Cannot overwrite built-in profile"));
                 }
-                
+
                 cmbSave.Items.Add(overrideItem);
-                cmbSave.Items.Add(new ComboBoxItem 
-                { 
-                    Content = GetResourceString("TxtViewIniSaveAsNew", "As new profile"), 
-                    Tag = "as_new" 
+                cmbSave.Items.Add(new ComboBoxItem
+                {
+                    Content = GetResourceString("TxtViewIniSaveAsNew", "As new profile"),
+                    Tag = "as_new"
                 });
-                
+
                 cmbSave.SelectedIndex = -1;
             }
-            
+
             UpdateSaveButtonState();
         }
 
@@ -280,7 +280,7 @@ namespace OptiscalerClient.Views
                     TextWrapping = TextWrapping.Wrap,
                     VerticalAlignment = VerticalAlignment.Center
                 };
-                
+
                 var rowObj = new IniRow
                 {
                     Section = section,
@@ -292,10 +292,10 @@ namespace OptiscalerClient.Views
                 _schemaLookup.TryGetValue((section, itemKey), out var setting);
 
                 var controlResult = SchemaSettingControlFactory.BuildControl(setting, itemValue, _keybindController, () => MarkRowDirty(rowObj));
-                
+
                 var valueControl = controlResult.Control;
                 valueControl.VerticalAlignment = VerticalAlignment.Center;
-                
+
                 rowObj.ValueControl = valueControl;
                 rowObj.ValueGetter = controlResult.ValueGetter;
                 rowObj.ValueSetter = controlResult.ValueSetter;
@@ -306,8 +306,11 @@ namespace OptiscalerClient.Views
                     FontFamily = (Application.Current?.FindResource("FontIcons") as FontFamily)!,
                     Classes = { "IconGhost" },
                     Margin = new Thickness(8, 0, 0, 0),
-                    Width = 24, Height = 24, Padding = new Thickness(0),
-                    FontSize = 14, Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
+                    Width = 24,
+                    Height = 24,
+                    Padding = new Thickness(0),
+                    FontSize = 14,
+                    Cursor = new Avalonia.Input.Cursor(Avalonia.Input.StandardCursorType.Hand),
                     IsVisible = false
                 };
                 ToolTip.SetTip(restoreBtn, GetResourceString("TxtViewIniRestoreRowTooltip", "Restore original value"));
@@ -371,7 +374,7 @@ namespace OptiscalerClient.Views
             {
                 if (!dict.ContainsKey(section.SectionName))
                     dict[section.SectionName] = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                
+
                 foreach (var row in section.Rows)
                 {
                     dict[section.SectionName][row.Key] = row.ValueGetter();
@@ -404,7 +407,7 @@ namespace OptiscalerClient.Views
             {
                 _currentProfile.IniSettings = GetCurrentIniSettings();
                 _profileService.SaveProfile(_currentProfile, _currentProfile.IsBuiltIn);
-                
+
                 ClearDirtyStates();
                 _onProfilePersisted?.Invoke(_currentProfile);
                 Close();

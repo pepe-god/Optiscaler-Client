@@ -13,7 +13,7 @@ public class LinuxGamepadDetectionService : IGamepadDetectionService
 {
     public event EventHandler<GamepadEventArgs>? GamepadInputReceived;
     public event EventHandler<bool>? GamepadConnectionChanged;
-    
+
     private readonly object _sync = new();
     private CancellationTokenSource? _cts;
     private Task? _pollingTask;
@@ -178,7 +178,7 @@ public class LinuxGamepadDetectionService : IGamepadDetectionService
                                 {
                                     if (value > 16000) GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadRight, IsPressed = true });
                                     else if (value < -16000) GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadLeft, IsPressed = true });
-                                    else 
+                                    else
                                     {
                                         GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadRight, IsPressed = false });
                                         GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadLeft, IsPressed = false });
@@ -188,7 +188,7 @@ public class LinuxGamepadDetectionService : IGamepadDetectionService
                                 {
                                     if (value > 16000) GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadDown, IsPressed = true });
                                     else if (value < -16000) GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadUp, IsPressed = true });
-                                    else 
+                                    else
                                     {
                                         GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadDown, IsPressed = false });
                                         GamepadInputReceived?.Invoke(this, new GamepadEventArgs { Button = GamepadButton.DPadUp, IsPressed = false });

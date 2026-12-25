@@ -68,7 +68,7 @@ public static class LinuxNrInstallHelper
             if (!picker.Succeeded) return (false, null);
         }
 
-        var installService = new GameInstallationService();
+        var installService = AppServices.Installations;
         if (gameDir == null)
         {
             gameDir = installService.DetermineInstallDirectory(game);

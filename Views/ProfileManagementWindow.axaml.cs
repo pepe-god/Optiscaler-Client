@@ -32,8 +32,8 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             WindowScreenFitHelper.FitToScreen(this);
-            _profileService = new ProfileManagementService();
-            _componentService = new ComponentManagementService();
+            _profileService = AppServices.Profiles;
+            _componentService = AppServices.Components;
             _defaultProfileName = _componentService.Config.DefaultProfileName;
 
             // Flicker-free startup strategy

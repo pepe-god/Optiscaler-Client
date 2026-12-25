@@ -41,7 +41,7 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
         }
 
         public ManageDefaultVersionsWindow(Window owner, ComponentManagementService componentService)
@@ -901,7 +901,7 @@ namespace OptiscalerClient.Views
 
             cmb.Items.Clear();
 
-            var profileService = new ProfileManagementService();
+            var profileService = AppServices.Profiles;
             var profiles = profileService.GetAllProfiles()
                 .OrderByDescending(p => p.Name == OptiScalerProfile.BuiltInDefaultName)
                 .ToList();

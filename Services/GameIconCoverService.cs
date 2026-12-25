@@ -177,19 +177,19 @@ public sealed partial class GameIconCoverService
         using var small = icon.Resize(new SKImageInfo(32, 32, SKColorType.Rgba8888, SKAlphaType.Unpremul), SKFilterQuality.Medium)
                           ?? icon.Copy();
         for (var y = 0; y < small.Height; y++)
-        for (var x = 0; x < small.Width; x++)
-        {
-            var c = small.GetPixel(x, y);
-            if (c.Alpha < 128) continue;
-            c.ToHsv(out var h, out var s, out var v);          // h: 0–360, s/v: 0–100
-            var neutral = s < 18 || v < 18;
-            var bin = neutral ? bins : (int)(h / 360f * bins) % bins;
-            var w = neutral ? 0.25 : 1 + s / 100 * 3;
-            weight[bin] += w;
-            r[bin] += c.Red * w;
-            g[bin] += c.Green * w;
-            b[bin] += c.Blue * w;
-        }
+            for (var x = 0; x < small.Width; x++)
+            {
+                var c = small.GetPixel(x, y);
+                if (c.Alpha < 128) continue;
+                c.ToHsv(out var h, out var s, out var v);          // h: 0–360, s/v: 0–100
+                var neutral = s < 18 || v < 18;
+                var bin = neutral ? bins : (int)(h / 360f * bins) % bins;
+                var w = neutral ? 0.25 : 1 + s / 100 * 3;
+                weight[bin] += w;
+                r[bin] += c.Red * w;
+                g[bin] += c.Green * w;
+                b[bin] += c.Blue * w;
+            }
 
         SKColor Average(int i) => new((byte)(r[i] / weight[i]), (byte)(g[i] / weight[i]), (byte)(b[i] / weight[i]));
 

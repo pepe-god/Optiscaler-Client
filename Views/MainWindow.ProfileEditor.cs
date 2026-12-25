@@ -220,14 +220,17 @@ namespace OptiscalerClient.Views
                     {
                         var tooltipIcon = new Border
                         {
-                            Width = 16, Height = 16,
+                            Width = 16,
+                            Height = 16,
                             CornerRadius = new CornerRadius(8),
                             BorderThickness = new Thickness(1),
                             BorderBrush = Application.Current?.FindResource("BrBorderSubtle") as Avalonia.Media.IBrush ?? Avalonia.Media.Brushes.DimGray,
                             Background = Application.Current?.FindResource("BrBgCard") as Avalonia.Media.IBrush ?? Avalonia.Media.Brushes.Transparent,
                             Child = new TextBlock
                             {
-                                Text = "?", FontSize = 10, FontWeight = Avalonia.Media.FontWeight.Bold,
+                                Text = "?",
+                                FontSize = 10,
+                                FontWeight = Avalonia.Media.FontWeight.Bold,
                                 HorizontalAlignment = Avalonia.Layout.HorizontalAlignment.Center,
                                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                                 Foreground = Application.Current?.FindResource("BrTextSecondary") as Avalonia.Media.IBrush ?? Avalonia.Media.Brushes.Gray
@@ -649,15 +652,27 @@ namespace OptiscalerClient.Views
             if (key >= Key.F1 && key <= Key.F12) return $"0x{0x70 + (key - Key.F1):X2}";
             return key switch
             {
-                Key.Insert => "0x2D", Key.Home => "0x24", Key.End => "0x23",
-                Key.PageUp => "0x21", Key.PageDown => "0x22", Key.Back => "0x08",
-                Key.Tab => "0x09", Key.Enter => "0x0D", Key.Space => "0x20",
-                Key.Left => "0x25", Key.Up => "0x26", Key.Right => "0x27", Key.Down => "0x28",
-                Key.Delete => "0x2E", Key.Escape => "0x1B",
+                Key.Insert => "0x2D",
+                Key.Home => "0x24",
+                Key.End => "0x23",
+                Key.PageUp => "0x21",
+                Key.PageDown => "0x22",
+                Key.Back => "0x08",
+                Key.Tab => "0x09",
+                Key.Enter => "0x0D",
+                Key.Space => "0x20",
+                Key.Left => "0x25",
+                Key.Up => "0x26",
+                Key.Right => "0x27",
+                Key.Down => "0x28",
+                Key.Delete => "0x2E",
+                Key.Escape => "0x1B",
                 Key.LeftShift or Key.RightShift => "0x10",
                 Key.LeftCtrl or Key.RightCtrl => "0x11",
                 Key.LeftAlt or Key.RightAlt => "0x12",
-                Key.CapsLock => "0x14", Key.PrintScreen => "0x2C", Key.Pause => "0x13",
+                Key.CapsLock => "0x14",
+                Key.PrintScreen => "0x2C",
+                Key.Pause => "0x13",
                 _ => null
             };
         }
@@ -679,13 +694,27 @@ namespace OptiscalerClient.Views
             if (code >= 0x70 && code <= 0x7B) return $"F{code - 0x6F}";
             return code switch
             {
-                0x2D => "Insert", 0x24 => "Home", 0x23 => "End",
-                0x21 => "Page Up", 0x22 => "Page Down", 0x08 => "Backspace",
-                0x09 => "Tab", 0x0D => "Enter", 0x20 => "Space",
-                0x25 => "Left", 0x26 => "Up", 0x27 => "Right", 0x28 => "Down",
-                0x2E => "Delete", 0x1B => "Escape", 0x10 => "Shift",
-                0x11 => "Ctrl", 0x12 => "Alt", 0x14 => "Caps Lock",
-                0x2C => "Print Screen", 0x13 => "Pause",
+                0x2D => "Insert",
+                0x24 => "Home",
+                0x23 => "End",
+                0x21 => "Page Up",
+                0x22 => "Page Down",
+                0x08 => "Backspace",
+                0x09 => "Tab",
+                0x0D => "Enter",
+                0x20 => "Space",
+                0x25 => "Left",
+                0x26 => "Up",
+                0x27 => "Right",
+                0x28 => "Down",
+                0x2E => "Delete",
+                0x1B => "Escape",
+                0x10 => "Shift",
+                0x11 => "Ctrl",
+                0x12 => "Alt",
+                0x14 => "Caps Lock",
+                0x2C => "Print Screen",
+                0x13 => "Pause",
                 _ => $"Key {code:X2}"
             };
         }

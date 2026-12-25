@@ -125,7 +125,7 @@ namespace OptiscalerClient.Views
             string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
             try
             {
-                using var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
+                using var metadataService = AppServices.CreateMetadataService();
                 metadataService.DeleteSentinel(appIdKey);
                 metadataService.DeleteCoverCache(appIdKey);
                 if (!string.IsNullOrEmpty(_game.Name) && !string.Equals(_game.Name, appIdKey, StringComparison.OrdinalIgnoreCase))
@@ -171,7 +171,7 @@ namespace OptiscalerClient.Views
             _pendingCoverPath = null;
 
             string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
-            using var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
+            using var metadataService = AppServices.CreateMetadataService();
             try
             {
                 metadataService.DeleteCoverCache(appIdKey);
@@ -273,22 +273,22 @@ namespace OptiscalerClient.Views
 
             var newName = txtGameNameEdit.Text?.Trim();
             if (!string.IsNullOrWhiteSpace(newName))
-            if (!string.IsNullOrWhiteSpace(newName) && !string.Equals(newName, _game.Name, StringComparison.Ordinal))
-            {
-                _game.Name = newName;
-                txtGameName.Text = newName;
-                ToolTip.SetTip(txtGameName, newName);
-
-                // If game title changed, delete any sentinel so next refresh/scan re-evaluates cover fetching with the new name
-                string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
-                try
+                if (!string.IsNullOrWhiteSpace(newName) && !string.Equals(newName, _game.Name, StringComparison.Ordinal))
                 {
-                    using var metadataService = new GameMetadataService(networkClientFactory: AppServices.NetworkClientFactory, diagnostics: AppServices.Diagnostics);
-                    metadataService.DeleteSentinel(appIdKey);
-                    metadataService.DeleteSentinel(newName);
+                    _game.Name = newName;
+                    txtGameName.Text = newName;
+                    ToolTip.SetTip(txtGameName, newName);
+
+                    // If game title changed, delete any sentinel so next refresh/scan re-evaluates cover fetching with the new name
+                    string appIdKey = !string.IsNullOrWhiteSpace(_game.AppId) ? _game.AppId : _game.Name;
+                    try
+                    {
+                        using var metadataService = AppServices.CreateMetadataService();
+                        metadataService.DeleteSentinel(appIdKey);
+                        metadataService.DeleteSentinel(newName);
+                    }
+                    catch { }
                 }
-                catch { }
-            }
 
             txtGameNameEdit.IsVisible = false;
             txtGameName.IsVisible = true;

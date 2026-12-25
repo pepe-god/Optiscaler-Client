@@ -167,7 +167,7 @@ public partial class DlssNrOnAmdWizardWindow : Window
     /// <summary>Same folder-resolution OptiScaler's own install uses (GameInstallationService.
     /// DetermineInstallDirectory — handles Unreal's Binaries/Win64 and Phoenix layouts, not just
     /// InstallPath's root), kept in sync with ManageGameWindow.ResolveDanielModGameDir.</summary>
-    private string? ResolveGameDir() => new GameInstallationService().DetermineInstallDirectory(_game);
+    private string? ResolveGameDir() => AppServices.Installations.DetermineInstallDirectory(_game);
 
     /// <summary>Plain visible launch (or opens the folder with the exe pre-selected, if the game
     /// folder's Defender exclusion isn't confirmed yet) — a real console window, the user answers its

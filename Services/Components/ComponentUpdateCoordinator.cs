@@ -57,11 +57,11 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
         }
     }
 
-        public async Task CheckForUpdatesAsync()
+    public async Task CheckForUpdatesAsync()
+    {
+        await _checkSemaphore.WaitAsync();
+        try
         {
-            await _checkSemaphore.WaitAsync();
-            try
-            {
             Session.LastError = null;
             try
             {
@@ -209,21 +209,21 @@ public sealed class ComponentUpdateCoordinator : ComponentCollaborator, ICompone
                 Session.LastError = ex;
                 throw;
             }
-            }
-            finally
-            {
-                _checkSemaphore.Release();
-            }
         }
-
-        public bool IsUpdateAvailable(string? localVersion, string? remoteVersion)
+        finally
         {
-            if (string.IsNullOrEmpty(remoteVersion))
-                return false;
-
-            if (string.IsNullOrEmpty(localVersion))
-                return true;
-
-            return localVersion != remoteVersion;
+            _checkSemaphore.Release();
         }
+    }
+
+    public bool IsUpdateAvailable(string? localVersion, string? remoteVersion)
+    {
+        if (string.IsNullOrEmpty(remoteVersion))
+            return false;
+
+        if (string.IsNullOrEmpty(localVersion))
+            return true;
+
+        return localVersion != remoteVersion;
+    }
 }

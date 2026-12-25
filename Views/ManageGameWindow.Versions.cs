@@ -59,7 +59,7 @@ namespace OptiscalerClient.Views
             var componentService = AppServices.Components;
 
             // Load profiles (purely local/disk — always fast)
-            var profileService = new ProfileManagementService();
+            var profileService = AppServices.Profiles;
             var profiles = profileService.GetAllProfiles();
             var defaultProfileName = componentService.Config.DefaultProfileName;
             _defaultProfileName = !string.IsNullOrWhiteSpace(defaultProfileName)

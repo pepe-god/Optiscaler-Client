@@ -315,7 +315,7 @@ namespace OptiscalerClient.Views
             _scannerService = new GameScannerService();
             _persistenceService = new GamePersistenceService();
             _componentService = AppServices.Components;
-            _metadataService = new GameMetadataService(_componentService, AppServices.NetworkClientFactory, AppServices.Diagnostics);
+            _metadataService = AppServices.CreateMetadataService();
             App.ChangeLanguage(_componentService.Config.Language);
             _gpuService = injectedGpuService ?? PlatformServiceFactory.CreateGpuDetectionService()!;
             _games = new ObservableCollection<Game>();

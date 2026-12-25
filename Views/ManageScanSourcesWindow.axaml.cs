@@ -30,7 +30,7 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             InitializeDialogBehavior();
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
         }
 
         public ManageScanSourcesWindow(Window owner, ComponentManagementService componentService)

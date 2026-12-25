@@ -47,7 +47,7 @@ namespace OptiscalerClient.Views
         {
             InitializeComponent();
             DialogDimHelper.Register(this);
-            _componentService = new ComponentManagementService();
+            _componentService = AppServices.Components;
         }
 
         public InitialScanPromptWindow(Window owner, ComponentManagementService componentService, bool isFirstTime = true)

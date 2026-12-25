@@ -11,7 +11,7 @@ namespace OptiscalerClient.Models
         public bool IsBuiltIn { get; set; } = false;
         public string CreatedBy { get; set; } = "User";
         public DateTime CreatedDate { get; set; } = DateTime.Now;
-        
+
         public Dictionary<string, Dictionary<string, string>> IniSettings { get; set; } = new();
 
         public OptiScalerProfile Clone()

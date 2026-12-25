@@ -5,6 +5,7 @@
     <Compile Include="../../Helpers/PathContainment.cs" Link="Helpers/PathContainment.cs" />
     <Compile Include="../../Helpers/AppJsonContext.cs" Link="Helpers/AppJsonContext.cs" />
     <Compile Include="../../Helpers/AssetConfigLoader.cs" Link="Helpers/AssetConfigLoader.cs" />
+    <Compile Include="../../Helpers/GitHubReleaseParser.cs" Link="Helpers/GitHubReleaseParser.cs" />
     <Compile Include="../../Models/Help/HelpPage.cs" Link="Models/Help/HelpPage.cs" />
     <Compile Include="../../Services/IGameScanner.cs" Link="Services/IGameScanner.cs" />
     <Compile Include="../../Services/GameScannerBase.cs" Link="Services/GameScannerBase.cs" />

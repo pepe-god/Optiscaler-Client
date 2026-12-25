@@ -1078,7 +1078,7 @@ namespace OptiscalerClient.Views
             }
 
             // Resolve the configured default profile (null = built-in default → no .ini written)
-            var profileService = new ProfileManagementService();
+            var profileService = AppServices.Profiles;
             var defaultProfileName = _componentService.Config.DefaultProfileName ?? OptiScalerProfile.BuiltInDefaultName;
             OptiScalerProfile? defaultProfile = null;
             if (!string.Equals(defaultProfileName, OptiScalerProfile.BuiltInDefaultName, StringComparison.OrdinalIgnoreCase))

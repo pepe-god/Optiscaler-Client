@@ -43,22 +43,12 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
     public bool TrySelectRelease(JsonElement releaseElement, out DlssNrOnAmdRelease? release)
     {
         release = null;
-        if (!releaseElement.TryGetProperty("tag_name", out var tagProp)) return false;
-        var version = tagProp.GetString();
-        if (string.IsNullOrEmpty(version)) return false;
-        if (version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-            version = version.Substring(1);
+        if (!GitHubReleaseParser.TryGetVersion(releaseElement, out var version)) return false;
 
-        if (!releaseElement.TryGetProperty("assets", out var assets)) return false;
         string? exeUrl = null, exeName = null;
-        foreach (var asset in assets.EnumerateArray())
+        foreach (var (name, assetUrl) in GitHubReleaseParser.GetAssets(releaseElement))
         {
-            if (!asset.TryGetProperty("name", out var nameProp) ||
-                !asset.TryGetProperty("browser_download_url", out var urlProp))
-                continue;
-            var name = nameProp.GetString() ?? "";
-            var assetUrl = urlProp.GetString();
-            if (assetUrl != null && name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
+            if (name.EndsWith(".exe", StringComparison.OrdinalIgnoreCase))
             {
                 exeUrl = assetUrl;
                 exeName = name;
@@ -87,17 +77,9 @@ public sealed class DlssNrOnAmdReleasePolicy : IReleaseAssetPolicy
                 if (!resp.IsSuccessStatusCode) continue;
 
                 using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-                if (!doc.RootElement.TryGetProperty("assets", out var assets)) continue;
-
-                foreach (var asset in assets.EnumerateArray())
+                foreach (var (name, assetUrl) in GitHubReleaseParser.GetAssets(doc.RootElement))
                 {
-                    if (!asset.TryGetProperty("name", out var nameProp) ||
-                        !asset.TryGetProperty("browser_download_url", out var urlProp))
-                        continue;
-                    var name = nameProp.GetString() ?? "";
-                    var assetUrl = urlProp.GetString();
-                    if (assetUrl == null ||
-                        !name.Contains("sha256", StringComparison.OrdinalIgnoreCase) ||
+                    if (!name.Contains("sha256", StringComparison.OrdinalIgnoreCase) ||
                         !(name.EndsWith(".txt", StringComparison.OrdinalIgnoreCase) || !name.Contains('.')))
                         continue;
 
@@ -148,17 +130,12 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
         var version = tagProp.GetString();
         if (string.IsNullOrEmpty(version)) return false;
 
-        if (!releaseElement.TryGetProperty("assets", out var assets)) return false;
         string? tarUrl = null;
-        foreach (var asset in assets.EnumerateArray())
+        foreach (var (name, assetUrl) in GitHubReleaseParser.GetAssets(releaseElement))
         {
-            if (!asset.TryGetProperty("name", out var nameProp) ||
-                !asset.TryGetProperty("browser_download_url", out var urlProp))
-                continue;
-            var name = nameProp.GetString() ?? "";
             if (!string.Equals(name, AssetName, StringComparison.OrdinalIgnoreCase)) continue;
-            tarUrl = urlProp.GetString();
-            if (tarUrl != null) break;
+            tarUrl = assetUrl;
+            break;
         }
         if (tarUrl == null) return false;
 
@@ -178,17 +155,9 @@ public sealed class DlssNrLinuxReleasePolicy : IReleaseAssetPolicy
             if (!resp.IsSuccessStatusCode) return null;
 
             using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
-            if (!doc.RootElement.TryGetProperty("assets", out var assets)) return null;
-
-            foreach (var asset in assets.EnumerateArray())
+            foreach (var (name, assetUrl) in GitHubReleaseParser.GetAssets(doc.RootElement))
             {
-                if (!asset.TryGetProperty("name", out var nameProp) ||
-                    !asset.TryGetProperty("browser_download_url", out var urlProp))
-                    continue;
-                var name = nameProp.GetString() ?? "";
-                var assetUrl = urlProp.GetString();
-                if (assetUrl == null ||
-                    !string.Equals(name, AssetName + ".sha256", StringComparison.OrdinalIgnoreCase))
+                if (!string.Equals(name, AssetName + ".sha256", StringComparison.OrdinalIgnoreCase))
                     continue;
 
                 using var sumResp = await getAsync(assetUrl, 1, 15);
@@ -238,24 +207,15 @@ public sealed class AmdNrBridgeReleasePolicy : IReleaseAssetPolicy
         release = null;
         if (releaseElement.TryGetProperty("draft", out var draft) && draft.ValueKind == JsonValueKind.True)
             return false;
-        if (!releaseElement.TryGetProperty("tag_name", out var tagProp)) return false;
-        var version = tagProp.GetString();
-        if (string.IsNullOrEmpty(version)) return false;
-        if (version.StartsWith("v", StringComparison.OrdinalIgnoreCase))
-            version = version.Substring(1);
+        if (!GitHubReleaseParser.TryGetVersion(releaseElement, out var version)) return false;
 
-        if (!releaseElement.TryGetProperty("assets", out var assets)) return false;
         string? zipUrl = null, zipName = null;
-        foreach (var asset in assets.EnumerateArray())
+        foreach (var (name, assetUrl) in GitHubReleaseParser.GetAssets(releaseElement))
         {
-            if (!asset.TryGetProperty("name", out var nameProp) ||
-                !asset.TryGetProperty("browser_download_url", out var urlProp))
-                continue;
-            var name = nameProp.GetString() ?? "";
             if (name.StartsWith(AssetPrefix, StringComparison.OrdinalIgnoreCase) &&
                 name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
             {
-                zipUrl = urlProp.GetString();
+                zipUrl = assetUrl;
                 zipName = name;
                 break;
             }

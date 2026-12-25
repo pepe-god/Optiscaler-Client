@@ -15,6 +15,7 @@
 // along with this program. If not, see <https://www.gnu.org/licenses/>.
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using System.Net.Http;
@@ -55,22 +56,22 @@ namespace OptiscalerClient.Services
         public AppConfiguration Config => _session.Config;
 
 
-        public System.Collections.Generic.List<string> OptiScalerAvailableVersions
+        public List<string> OptiScalerAvailableVersions
         {
             get
             {
                 var baseList = _cachedOptiScalerVersions ?? GetDownloadedOptiScalerVersions();
                 var custom = _session.Config.CustomOptiScalerVersions;
                 if (custom.Count == 0) return baseList;
-                var merged = new System.Collections.Generic.List<string>(baseList);
+                var merged = new List<string>(baseList);
                 foreach (var cv in custom)
                     if (!merged.Contains(cv, StringComparer.OrdinalIgnoreCase))
                         merged.Add(cv);
                 return merged;
             }
         }
-        public System.Collections.Generic.HashSet<string> BetaVersions => _cachedBetaVersions;
-        public System.Collections.Generic.HashSet<string> NightlyVersions => _cachedNightlyVersions;
+        public HashSet<string> BetaVersions => _cachedBetaVersions;
+        public HashSet<string> NightlyVersions => _cachedNightlyVersions;
 
         /// <summary>
         /// Sentinel stored in DefaultExtrasVersion/DefaultFakenvapiVersion/DefaultNukemFGVersion to mean
@@ -104,14 +105,14 @@ namespace OptiscalerClient.Services
 
         /// <summary>All available FSR 4 DLL versions: remote releases plus any
         /// custom packages imported via ImportCustomExtrasArchiveAsync.</summary>
-        public System.Collections.Generic.List<string> ExtrasAvailableVersions
+        public List<string> ExtrasAvailableVersions
         {
             get
             {
-                var baseList = _cachedExtrasVersions ?? new System.Collections.Generic.List<string>();
+                var baseList = _cachedExtrasVersions ?? new List<string>();
                 var custom = _session.Config.CustomExtrasVersions;
                 if (custom.Count == 0) return baseList;
-                var merged = new System.Collections.Generic.List<string>(baseList);
+                var merged = new List<string>(baseList);
                 foreach (var cv in custom)
                     if (!merged.Contains(cv, StringComparer.OrdinalIgnoreCase))
                         merged.Add(cv);
@@ -146,20 +147,20 @@ namespace OptiscalerClient.Services
         public Fsr4DllVariant GetDefaultExtrasVariant(string version) => _policy.GetDefaultVariant(version);
 
         /// <summary>Newest version in the list, skipping SDK INT8 builds the GPU cannot run.</summary>
-        public static string? GetLatestExtrasVersion(System.Collections.Generic.IEnumerable<string> versions, GpuInfo? gpu) =>
+        public static string? GetLatestExtrasVersion(IEnumerable<string> versions, GpuInfo? gpu) =>
             Fsr4VariantHelper.GetLatestExtrasVersion(versions, gpu);
 
         /// <summary>Automatic pick: the newest usable build, or the tested INT8 build on RDNA2
         /// cards without SDK INT8 support.</summary>
-        public string? GetAutomaticExtrasVersion(System.Collections.Generic.IEnumerable<string> versions, GpuInfo? gpu, bool isRdna2)
+        public string? GetAutomaticExtrasVersion(IEnumerable<string> versions, GpuInfo? gpu, bool isRdna2)
             => _policy.GetAutomaticVersion(versions, gpu, isRdna2);
 
-        public System.Collections.Generic.List<string> ExtrasDownloadedVersions
+        public List<string> ExtrasDownloadedVersions
             => GetDownloadedExtrasVersions();
 
         /// <summary>All available OptiPatcher versions from the remote cache.</summary>
-        public System.Collections.Generic.List<string> OptiPatcherAvailableVersions
-            => _cachedOptiPatcherVersions ?? new System.Collections.Generic.List<string>();
+        public List<string> OptiPatcherAvailableVersions
+            => _cachedOptiPatcherVersions ?? new List<string>();
         /// <summary>The latest OptiPatcher version tag, or null if none fetched yet.</summary>
         public string? LatestOptiPatcherVersion => _cachedLatestOptiPatcherVersion;
 
@@ -168,28 +169,28 @@ namespace OptiscalerClient.Services
         public string? LatestXeFGUnlockVersion => _cachedLatestXeFGUnlockVersion;
 
         /// <summary>All available Fakenvapi versions from the remote cache.</summary>
-        public System.Collections.Generic.List<string> FakenvapiAvailableVersions
-            => _cachedFakenvapiVersions ?? new System.Collections.Generic.List<string>();
+        public List<string> FakenvapiAvailableVersions
+            => _cachedFakenvapiVersions ?? new List<string>();
         /// <summary>The latest Fakenvapi version tag, or null if none fetched yet.</summary>
         public string? LatestFakenvapiVersion => _cachedLatestFakenvapiVersion;
         /// <summary>All available HelixSR versions from the remote cache.</summary>
-        public System.Collections.Generic.List<string> HelixSRAvailableVersions
-            => _cachedHelixSRVersions ?? new System.Collections.Generic.List<string>();
+        public List<string> HelixSRAvailableVersions
+            => _cachedHelixSRVersions ?? new List<string>();
         /// <summary>The latest HelixSR version tag, or null if none fetched yet.</summary>
         public string? LatestHelixSRVersion => _cachedLatestHelixSRVersion;
 
         /// <summary>All DLSS Enabler versions known from the unofficial mirror repo's releases
         /// (whether downloaded locally yet or not) — the "Mirror" tab in version pickers.</summary>
-        public System.Collections.Generic.List<string> DlssEnablerMirrorAvailableVersions
-            => _cachedDlssEnablerMirrorVersions ?? new System.Collections.Generic.List<string>();
+        public List<string> DlssEnablerMirrorAvailableVersions
+            => _cachedDlssEnablerMirrorVersions ?? new List<string>();
         /// <summary>The latest DLSS Enabler mirror version tag, or null if none fetched yet.</summary>
         public string? LatestDlssEnablerMirrorVersion => _cachedLatestDlssEnablerMirrorVersion;
 
         /// <summary>All Streamline SDK versions known from NVIDIA's own releases (whether downloaded
         /// locally yet or not) — fetched once at startup alongside every other component instead of
         /// per-install (see FetchStreamlineReleasesAsync, called from CheckForUpdatesAsync).</summary>
-        public System.Collections.Generic.List<string> StreamlineAvailableVersions
-            => _cachedStreamlineVersions ?? new System.Collections.Generic.List<string>();
+        public List<string> StreamlineAvailableVersions
+            => _cachedStreamlineVersions ?? new List<string>();
         /// <summary>The latest Streamline SDK version tag, or null if none fetched yet.</summary>
         public string? LatestStreamlineVersion => _cachedLatestStreamlineVersion;
 
@@ -252,7 +253,7 @@ namespace OptiscalerClient.Services
         /// <summary>Merges a freshly fetched FSR 4 Swap listing (FP16 + FP8 combined) into the
         /// persistent cache — add new, never remove old — and refreshes the in-memory version list.
         /// Shared by CheckForUpdatesAsync's startup batch and ResolveLatestExtrasVersionAsync.</summary>
-        private void MergeExtrasReleases(System.Collections.Generic.List<ExtrasReleaseEntry> fetched)
+        private void MergeExtrasReleases(List<ExtrasReleaseEntry> fetched)
             => _catalog.MergeExtrasReleases(fetched);
 
         /// <summary>On-demand "latest" resolution within one variant, fetching only when that variant
@@ -272,7 +273,7 @@ namespace OptiscalerClient.Services
         /// Merges newly fetched release entries into the persistent cache.
         /// Adds any versions not already present; never removes existing ones.
         /// </summary>
-        private void MergeIntoReleasesCache(System.Collections.Generic.IEnumerable<OptiScalerReleaseEntry> newEntries)
+        private void MergeIntoReleasesCache(IEnumerable<OptiScalerReleaseEntry> newEntries)
             => _catalog.MergeIntoReleasesCache(newEntries);
 
 
@@ -282,6 +283,44 @@ namespace OptiscalerClient.Services
 
         private void Log(string message) => _deps.Diagnostics.Log(message);
         private void Log(Func<string> messageFactory) => _deps.Diagnostics.Log(messageFactory);
+
+        /// <summary>
+        /// Shared cache-first / API-fallback URL resolution used by every component download.
+        /// Tries <paramref name="configs"/> in order and returns the first usable asset URL plus
+        /// the release JSON that carried it (for checksum-aware downloads).
+        /// </summary>
+        private async Task<(string? Url, string? Json)> ResolveDownloadUrlAsync(
+            string? cachedUrl,
+            string version,
+            IEnumerable<RepositoryConfig> configs,
+            Func<JsonElement, string?> assetSelector,
+            string label)
+        {
+            if (!string.IsNullOrEmpty(cachedUrl)) return (cachedUrl, null);
+            foreach (var config in configs)
+            {
+                if (string.IsNullOrWhiteSpace(config.RepoOwner) ||
+                    string.IsNullOrWhiteSpace(config.RepoName))
+                    continue;
+                var resolved = await _source.ResolveReleaseAssetAsync(
+                    config, version, new[] { "v", "" }, assetSelector, label);
+                if (!string.IsNullOrEmpty(resolved.Url)) return resolved;
+            }
+            return (null, null);
+        }
+
+        private static string CreateTempArchivePath(string prefix) =>
+            Path.Combine(Path.GetTempPath(), $"{prefix}_{Guid.NewGuid():N}.zip");
+
+        private static void TryDeleteFile(string path)
+        {
+            try { if (File.Exists(path)) File.Delete(path); } catch { /* best effort */ }
+        }
+
+        private static void TryDeleteDirectory(string path)
+        {
+            try { if (Directory.Exists(path)) Directory.Delete(path, true); } catch { /* best effort */ }
+        }
 
         private void RaiseStatusChanged() => OnStatusChanged?.Invoke();
 
@@ -301,23 +340,23 @@ namespace OptiscalerClient.Services
         private Task<string?> CheckComponentUpdateAsync(string componentName, RepositoryConfig config)
             => _source.CheckComponentUpdateAsync(componentName, config);
 
-        private Task<System.Collections.Generic.List<OptiScalerReleaseEntry>> FetchAllReleasesWithUrlAsync(
+        private Task<List<OptiScalerReleaseEntry>> FetchAllReleasesWithUrlAsync(
             RepositoryConfig config, bool isBeta, bool isNightly = false)
             => _source.FetchAllReleasesWithUrlAsync(config, isBeta, isNightly);
 
-        private Task<System.Collections.Generic.List<OptiScalerReleaseEntry>> FetchOptiScalerReleasesSafelyAsync(
+        private Task<List<OptiScalerReleaseEntry>> FetchOptiScalerReleasesSafelyAsync(
             RepositoryConfig config, bool isBeta, bool isNightly = false)
             => _source.FetchOptiScalerReleasesSafelyAsync(config, isBeta, isNightly);
 
         // ── OptiScaler Extras (FSR 4 Swap / FP8) ──────────────────────────────────
 
-        private Task<System.Collections.Generic.List<ExtrasReleaseEntry>> FetchExtrasReleasesAsync()
+        private Task<List<ExtrasReleaseEntry>> FetchExtrasReleasesAsync()
             => _source.FetchExtrasReleasesAsync(_session.Config.OptiScalerExtras, "ExtrasVersions", null);
 
-        private Task<System.Collections.Generic.List<ExtrasReleaseEntry>> FetchExtrasFp8ReleasesAsync()
+        private Task<List<ExtrasReleaseEntry>> FetchExtrasFp8ReleasesAsync()
             => _source.FetchExtrasReleasesAsync(_session.Config.OptiScalerExtrasFp8, "ExtrasFp8Versions", Fsr4DllVariant.Fp8);
 
-        private Task<System.Collections.Generic.List<ExtrasReleaseEntry>> FetchExtrasReleasesFromRepoAsync(
+        private Task<List<ExtrasReleaseEntry>> FetchExtrasReleasesFromRepoAsync(
             RepositoryConfig config, string logTag, Fsr4DllVariant? forcedVariant)
             => _source.FetchExtrasReleasesAsync(config, logTag, forcedVariant);
 
@@ -325,7 +364,7 @@ namespace OptiscalerClient.Services
         /// Names of custom FSR 4 DLL packages imported by the user, mirroring CustomVersions
         /// for OptiScaler. Each name is a subdirectory under Cache/Extras/.
         /// </summary>
-        public System.Collections.Generic.HashSet<string> CustomExtrasVersions
+        public HashSet<string> CustomExtrasVersions
             => new(_session.Config.CustomExtrasVersions, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>
@@ -432,32 +471,20 @@ namespace OptiscalerClient.Services
 
             // Resolve download URL (cache first, then API). SDK INT8 entries download their FP8 release.
             var sourceTag = GetExtrasSourceTag(version);
-            string? downloadUrl = _extrasCache.Releases
-                .FirstOrDefault(r => string.Equals(r.Version, sourceTag, StringComparison.OrdinalIgnoreCase))
-                ?.DownloadUrl;
-
-            string? releaseJson = null;
-            if (string.IsNullOrEmpty(downloadUrl))
-            {
-                // Try to fetch from API — check both the INT8 and FP8 repos since the cache
-                // (the normal source of truth) is empty here.
-                Log($"[ExtrasDownload] No cached URL for v{version}, trying API...");
-                foreach (var config in new[] { _session.Config.OptiScalerExtras, _session.Config.OptiScalerExtrasFp8 })
-                {
-                    if (!string.IsNullOrEmpty(downloadUrl)) break;
-                    var resolved = await _source.ResolveReleaseAssetAsync(
-                        config, sourceTag, new[] { "v", "" }, ReleaseAssetSelector.ZipOr7z, "ExtrasDownload");
-                    downloadUrl = resolved.Url;
-                    releaseJson = resolved.Json;
-                }
-            }
+            var (downloadUrl, releaseJson) = await ResolveDownloadUrlAsync(
+                _extrasCache.Releases
+                    .FirstOrDefault(r => string.Equals(r.Version, sourceTag, StringComparison.OrdinalIgnoreCase))
+                    ?.DownloadUrl,
+                sourceTag,
+                new[] { _session.Config.OptiScalerExtras, _session.Config.OptiScalerExtrasFp8 },
+                ReleaseAssetSelector.ZipOr7z, "ExtrasDownload");
 
             if (string.IsNullOrEmpty(downloadUrl))
                 throw new VersionUnavailableException(version, "No downloadable asset found for this Extras version.");
 
             Directory.CreateDirectory(extractDir);
 
-            var tempZip = Path.Combine(Path.GetTempPath(), $"Extras_{SanitizeCacheSegment(version)}_{Guid.NewGuid()}.zip");
+            var tempZip = CreateTempArchivePath($"Extras_{SanitizeCacheSegment(version)}");
             Log($"[ExtrasDownload] Downloading {downloadUrl}");
 
             try
@@ -483,7 +510,7 @@ namespace OptiscalerClient.Services
             }
             finally
             {
-                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                TryDeleteFile(tempZip);
             }
 
             var dllPath = Fsr4Int8DllHelper.FindIn(extractDir);
@@ -499,7 +526,7 @@ namespace OptiscalerClient.Services
         /// split-effect DLLs together. Ensures the version is downloaded/extracted first. Excludes
         /// the RDNA2 companion (amdxc64.dll), which has its own separate source/flow.
         /// </summary>
-        public async Task<System.Collections.Generic.List<string>> GetExtrasPackagedFileNamesAsync(string version, IProgress<double>? progress = null)
+        public async Task<List<string>> GetExtrasPackagedFileNamesAsync(string version, IProgress<double>? progress = null)
         {
             await DownloadExtrasDllAsync(version, progress);
             var dir = GetExtrasDllCachePath(version);
@@ -512,7 +539,7 @@ namespace OptiscalerClient.Services
 
         private void SaveOptiPatcherCache() => _catalog.OptiPatcher.Save();
 
-        private void MergeOptiPatcherReleases(System.Collections.Generic.List<OptiPatcherReleaseEntry> fetched)
+        private void MergeOptiPatcherReleases(List<OptiPatcherReleaseEntry> fetched)
             => _catalog.OptiPatcher.Merge(fetched);
         /// <summary>Same on-demand "latest" resolution as ResolveLatestStreamlineVersionAsync.</summary>
         public async Task<string?> ResolveLatestOptiPatcherVersionAsync()
@@ -536,7 +563,7 @@ namespace OptiscalerClient.Services
 
         private void SaveXeFGUnlockCache() => _catalog.XeFGUnlock.Save();
 
-        private void MergeXeFGUnlockReleases(System.Collections.Generic.List<XeFGUnlockReleaseEntry> fetched)
+        private void MergeXeFGUnlockReleases(List<XeFGUnlockReleaseEntry> fetched)
             => _catalog.XeFGUnlock.Merge(fetched);
 
         /// <summary>Same on-demand "latest" resolution as ResolveLatestStreamlineVersionAsync: the
@@ -559,7 +586,7 @@ namespace OptiscalerClient.Services
 
         private void SaveFakenvapiCache() => _catalog.Fakenvapi.Save();
 
-        private void MergeFakenvapiReleases(System.Collections.Generic.List<FakenvapiReleaseEntry> fetched)
+        private void MergeFakenvapiReleases(List<FakenvapiReleaseEntry> fetched)
             => _catalog.Fakenvapi.Merge(fetched);
         /// <summary>Same on-demand "latest" resolution as ResolveLatestStreamlineVersionAsync.</summary>
         public async Task<string?> ResolveLatestFakenvapiVersionAsync()
@@ -582,10 +609,10 @@ namespace OptiscalerClient.Services
 
         private void RebuildInMemoryHelixSRCache() => _catalog.RebuildInMemoryHelixSRCache();
 
-        private void MergeHelixSRReleases(System.Collections.Generic.List<HelixSRReleaseEntry> newReleases)
+        private void MergeHelixSRReleases(List<HelixSRReleaseEntry> newReleases)
             => _catalog.MergeHelixSRReleases(newReleases);
 
-        private Task<System.Collections.Generic.List<HelixSRReleaseEntry>> FetchHelixSRReleasesAsync()
+        private Task<List<HelixSRReleaseEntry>> FetchHelixSRReleasesAsync()
             => _source.FetchHelixSRReleasesAsync(_session.Config.HelixSR);
 
         // ── DLSS Enabler mirror cache ────────────────────────────────────────────
@@ -611,7 +638,7 @@ namespace OptiscalerClient.Services
         /// (add new, never remove old) and refreshes the in-memory version list. Called from the
         /// startup batch in CheckForUpdatesAsync and from ResolveLatestStreamlineVersionAsync's
         /// on-demand fetch, so both paths leave the picker and the cache in the same state.</summary>
-        private void MergeStreamlineReleases(System.Collections.Generic.List<StreamlineReleaseEntry> fetched)
+        private void MergeStreamlineReleases(List<StreamlineReleaseEntry> fetched)
             => _catalog.MergeStreamlineReleases(fetched);
 
         /// <summary>
@@ -639,7 +666,7 @@ namespace OptiscalerClient.Services
         /// <summary>
         /// Fetches all releases from the DLSS Enabler mirror repo. Looks for a .zip asset per release.
         /// </summary>
-        private Task<System.Collections.Generic.List<DlssEnablerMirrorReleaseEntry>> FetchDlssEnablerMirrorReleasesAsync()
+        private Task<List<DlssEnablerMirrorReleaseEntry>> FetchDlssEnablerMirrorReleasesAsync()
             => _source.FetchDlssEnablerMirrorReleasesAsync(_session.Config.DlssEnablerMirror);
 
         /// <summary>
@@ -648,13 +675,13 @@ namespace OptiscalerClient.Services
         /// of per-install. Picks the first non-ARM "streamline-sdk-*.zip" asset per release (recent
         /// releases also publish "-aarch64"/"-arm64ec" builds with no bin/x64 directory at all).
         /// </summary>
-        private Task<System.Collections.Generic.List<StreamlineReleaseEntry>> FetchStreamlineReleasesAsync()
+        private Task<List<StreamlineReleaseEntry>> FetchStreamlineReleasesAsync()
             => _source.FetchStreamlineReleasesAsync(_session.Config.Streamline);
 
         /// <summary>
         /// Fetches all releases from the Fakenvapi repo. Looks for .zip or .7z assets.
         /// </summary>
-        private Task<System.Collections.Generic.List<FakenvapiReleaseEntry>> FetchFakenvapiReleasesAsync()
+        private Task<List<FakenvapiReleaseEntry>> FetchFakenvapiReleasesAsync()
             => _source.FetchFakenvapiReleasesAsync(_session.Config.Fakenvapi);
 
         /// <summary>
@@ -705,9 +732,9 @@ namespace OptiscalerClient.Services
         /// <summary>
         /// Returns a list of locally-cached HelixSR version names (subdirectory names under Cache/HelixSR/).
         /// </summary>
-        public System.Collections.Generic.List<string> GetDownloadedHelixSRVersions()
+        public List<string> GetDownloadedHelixSRVersions()
         {
-            var versions = new System.Collections.Generic.List<string>();
+            var versions = new List<string>();
             var helixDir = GetHelixSRCachePath();
             if (!Directory.Exists(helixDir)) return versions;
 
@@ -766,24 +793,17 @@ namespace OptiscalerClient.Services
             }
 
             // Resolve download URL (cache first, then API)
-            string? downloadUrl = _fakenvapiCache.Releases
-                .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                ?.DownloadUrl;
-            string? releaseJson = null;
-
-            if (string.IsNullOrEmpty(downloadUrl))
-            {
-                var resolved = await _source.ResolveReleaseAssetAsync(
-                    _session.Config.Fakenvapi, version, new[] { "v", "" },
-                    ReleaseAssetSelector.ZipOr7zOrZipball, "FakenvapiDownload");
-                downloadUrl = resolved.Url;
-                releaseJson = resolved.Json;
-            }
+            var (downloadUrl, releaseJson) = await ResolveDownloadUrlAsync(
+                _fakenvapiCache.Releases
+                    .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
+                    ?.DownloadUrl,
+                version, new[] { _session.Config.Fakenvapi },
+                ReleaseAssetSelector.ZipOr7zOrZipball, "FakenvapiDownload");
 
             if (string.IsNullOrEmpty(downloadUrl))
                 throw new VersionUnavailableException(version, "No downloadable asset found for Fakenvapi.");
 
-            var tempFile = Path.Combine(Path.GetTempPath(), $"Fakenvapi_{Guid.NewGuid()}.zip");
+            var tempFile = CreateTempArchivePath("Fakenvapi");
             try
             {
                 Log($"[FakenvapiDownload] Downloading {downloadUrl}");
@@ -803,7 +823,7 @@ namespace OptiscalerClient.Services
             }
             finally
             {
-                try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
+                TryDeleteFile(tempFile);
             }
 
             return cacheDir;
@@ -839,7 +859,7 @@ namespace OptiscalerClient.Services
                 var tag = document.RootElement.TryGetProperty("tag_name", out var tagProperty)
                     ? tagProperty.GetString()
                     : null;
-                var version = tag?.TrimStart('v', 'V');
+                var version = GitHubReleaseParser.NormalizeVersion(tag).Trim();
                 if (string.IsNullOrWhiteSpace(version))
                     throw new VersionUnavailableException("latest", "The latest Fakenvapi release has no tag.");
 
@@ -901,7 +921,7 @@ namespace OptiscalerClient.Services
         /// <summary>
         /// Fetches all releases from the OptiPatcher repo. Looks for the OptiPatcher.asi asset.
         /// </summary>
-        private Task<System.Collections.Generic.List<OptiPatcherReleaseEntry>> FetchOptiPatcherReleasesAsync()
+        private Task<List<OptiPatcherReleaseEntry>> FetchOptiPatcherReleasesAsync()
             => _source.FetchOptiPatcherReleasesAsync(_session.Config.OptiPatcher);
 
         /// <summary>
@@ -923,7 +943,7 @@ namespace OptiscalerClient.Services
         public async Task<string> DownloadOptiPatcherAsync(string version, IProgress<double>? progress = null)
         {
             var cacheDir = GetOptiPatcherCachePath(version);
-            var asiPath  = Path.Combine(cacheDir, "OptiPatcher.asi");
+            var asiPath = Path.Combine(cacheDir, "OptiPatcher.asi");
 
             if (File.Exists(asiPath))
             {
@@ -932,19 +952,12 @@ namespace OptiscalerClient.Services
             }
 
             // Resolve download URL (cache first, then API)
-            string? downloadUrl = _optiPatcherCache.Releases
-                .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                ?.DownloadUrl;
-            string? releaseJson = null;
-
-            if (string.IsNullOrEmpty(downloadUrl))
-            {
-                var resolved = await _source.ResolveReleaseAssetAsync(
-                    _session.Config.OptiPatcher, version, new[] { "v", "" },
-                    ReleaseAssetSelector.Asi, "OptiPatcherDownload");
-                downloadUrl = resolved.Url;
-                releaseJson = resolved.Json;
-            }
+            var (downloadUrl, releaseJson) = await ResolveDownloadUrlAsync(
+                _optiPatcherCache.Releases
+                    .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
+                    ?.DownloadUrl,
+                version, new[] { _session.Config.OptiPatcher },
+                ReleaseAssetSelector.Asi, "OptiPatcherDownload");
 
             if (string.IsNullOrEmpty(downloadUrl))
                 throw new VersionUnavailableException(version, "No OptiPatcher.asi asset found for this version.");
@@ -970,7 +983,7 @@ namespace OptiscalerClient.Services
         /// Looks for a .zip asset containing XeFGUnlock.asi — unlike OptiPatcher, the release isn't
         /// a bare .asi file.
         /// </summary>
-        private Task<System.Collections.Generic.List<XeFGUnlockReleaseEntry>> FetchXeFGUnlockReleasesAsync()
+        private Task<List<XeFGUnlockReleaseEntry>> FetchXeFGUnlockReleasesAsync()
             => _source.FetchXeFGUnlockReleasesAsync(_session.Config.XeFGUnlock);
 
         /// <summary>Returns the cache directory for a specific XeFGUnlock version.</summary>
@@ -995,7 +1008,7 @@ namespace OptiscalerClient.Services
             }
 
             var cacheDir = GetXeFGUnlockCachePath(version);
-            var asiPath  = Path.Combine(cacheDir, "XeFGUnlock.asi");
+            var asiPath = Path.Combine(cacheDir, "XeFGUnlock.asi");
 
             if (File.Exists(asiPath))
             {
@@ -1004,26 +1017,19 @@ namespace OptiscalerClient.Services
             }
 
             // Resolve download URL (cache first, then API)
-            string? downloadUrl = _xeFGUnlockCache.Releases
-                .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                ?.DownloadUrl;
-            string? releaseJson = null;
-
-            if (string.IsNullOrEmpty(downloadUrl))
-            {
-                var resolved = await _source.ResolveReleaseAssetAsync(
-                    _session.Config.XeFGUnlock, version, new[] { "v", "" },
-                    ReleaseAssetSelector.Zip, "XeFGUnlockDownload");
-                downloadUrl = resolved.Url;
-                releaseJson = resolved.Json;
-            }
+            var (downloadUrl, releaseJson) = await ResolveDownloadUrlAsync(
+                _xeFGUnlockCache.Releases
+                    .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
+                    ?.DownloadUrl,
+                version, new[] { _session.Config.XeFGUnlock },
+                ReleaseAssetSelector.Zip, "XeFGUnlockDownload");
 
             if (string.IsNullOrEmpty(downloadUrl))
                 throw new VersionUnavailableException(version, "No XeFGUnlock.zip asset found for this version.");
 
             Directory.CreateDirectory(cacheDir);
 
-            var tempZip = Path.Combine(Path.GetTempPath(), $"XeFGUnlock_{SanitizeCacheSegment(version)}_{Guid.NewGuid()}.zip");
+            var tempZip = CreateTempArchivePath($"XeFGUnlock_{SanitizeCacheSegment(version)}");
             Log($"[XeFGUnlockDownload] Downloading {downloadUrl}");
 
             try
@@ -1045,7 +1051,7 @@ namespace OptiscalerClient.Services
             }
             finally
             {
-                try { if (File.Exists(tempZip)) File.Delete(tempZip); } catch { }
+                TryDeleteFile(tempZip);
             }
 
             if (!File.Exists(asiPath))
@@ -1057,7 +1063,7 @@ namespace OptiscalerClient.Services
 
         public async Task DownloadAndExtractAllAsync()
         {
-            var errors = new System.Collections.Generic.List<string>();
+            var errors = new List<string>();
 
             // Try to download each component independently
             try
@@ -1190,30 +1196,19 @@ namespace OptiscalerClient.Services
                 {
                     Log($"[Download] Release found{repoSource} for OptiScaler v{version}");
                     using var doc = JsonDocument.Parse(json);
-
-                    if (doc.RootElement.TryGetProperty("assets", out var assets))
+                    var assetUrl = GitHubReleaseParser.SelectUrlByExtension(doc.RootElement, ".zip", ".7z");
+                    if (assetUrl != null)
                     {
-                        foreach (var asset in assets.EnumerateArray())
-                        {
-                            if (asset.TryGetProperty("browser_download_url", out var urlProp))
-                            {
-                                var assetUrl = urlProp.GetString();
-                                if (assetUrl != null && (assetUrl.EndsWith(".zip") || assetUrl.EndsWith(".7z")))
-                                {
-                                    downloadUrl = assetUrl;
-                                    Log($"[Download] Found download asset: {Path.GetFileName(assetUrl)}");
+                        downloadUrl = assetUrl;
+                        Log($"[Download] Found download asset: {Path.GetFileName(assetUrl)}");
 
-                                    // Update cached URL if different/missing
-                                    var cacheEntry = _releasesCache.Releases.FirstOrDefault(
-                                        r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase));
-                                    if (cacheEntry != null && string.IsNullOrEmpty(cacheEntry.DownloadUrl))
-                                    {
-                                        cacheEntry.DownloadUrl = downloadUrl;
-                                        SaveReleasesCache();
-                                    }
-                                    break;
-                                }
-                            }
+                        // Update cached URL if different/missing
+                        var cacheEntry = _releasesCache.Releases.FirstOrDefault(
+                            r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase));
+                        if (cacheEntry != null && string.IsNullOrEmpty(cacheEntry.DownloadUrl))
+                        {
+                            cacheEntry.DownloadUrl = downloadUrl;
+                            SaveReleasesCache();
                         }
                     }
                 }
@@ -1318,25 +1313,18 @@ namespace OptiscalerClient.Services
             _session.LastError = null;
             try
             {
-                string? downloadUrl = _streamlineReleasesCache.Releases
-                    .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                    ?.DownloadUrl;
-                string? releaseJson = null;
-
-                if (string.IsNullOrEmpty(downloadUrl))
-                {
-                    var resolved = await _source.ResolveReleaseAssetAsync(
-                        _session.Config.Streamline, version, new[] { "v", "" },
-                        ReleaseAssetSelector.StreamlineZip, "Streamline");
-                    downloadUrl = resolved.Url;
-                    releaseJson = resolved.Json;
-                }
+                var (downloadUrl, releaseJson) = await ResolveDownloadUrlAsync(
+                    _streamlineReleasesCache.Releases
+                        .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
+                        ?.DownloadUrl,
+                    version, new[] { _session.Config.Streamline },
+                    ReleaseAssetSelector.StreamlineZip, "Streamline");
 
                 if (string.IsNullOrEmpty(downloadUrl))
                     throw new VersionUnavailableException(version, "No streamline-sdk ZIP asset found for this version.");
 
                 var cacheRoot = Path.Combine(_session.CacheDir, "Streamline");
-                var tempArchive = Path.Combine(Path.GetTempPath(), $"Streamline_{Guid.NewGuid():N}.zip");
+                var tempArchive = CreateTempArchivePath("Streamline");
                 var stagingDir = Path.Combine(cacheRoot, $".{SanitizeCacheSegment(version)}.{Guid.NewGuid():N}.partial");
 
                 try
@@ -1368,8 +1356,8 @@ namespace OptiscalerClient.Services
                 }
                 finally
                 {
-                    try { if (File.Exists(tempArchive)) File.Delete(tempArchive); } catch { }
-                    try { if (Directory.Exists(stagingDir)) Directory.Delete(stagingDir, recursive: true); } catch { }
+                    TryDeleteFile(tempArchive);
+                    TryDeleteDirectory(stagingDir);
                 }
             }
             catch (Exception ex)
@@ -1418,7 +1406,7 @@ namespace OptiscalerClient.Services
                     // FetchStreamlineReleasesAsync normalizes to the bare number, so leaving
                     // this as-is would list the same version twice (and the "v" spelling
                     // can't be Version.TryParse'd, so it always sorted to the bottom).
-                    var canonical = name.Substring(1);
+                    var canonical = GitHubReleaseParser.NormalizeVersion(name);
                     var canonicalDir = Path.Combine(streamlineDir, canonical);
                     if (Directory.Exists(canonicalDir))
                         continue; // canonical copy already cached — drop the stale duplicate
@@ -1530,9 +1518,9 @@ namespace OptiscalerClient.Services
         public string GetNukemFGDllPath() => Path.Combine(GetNukemFGCachePath(), "dlssg_to_fsr3_amd_is_better.dll");
         public string GetNukemFGDllPath(string version) => Path.Combine(GetNukemFGCachePath(version), "dlssg_to_fsr3_amd_is_better.dll");
 
-        public System.Collections.Generic.List<string> GetDownloadedOptiScalerVersions()
+        public List<string> GetDownloadedOptiScalerVersions()
         {
-            var versions = new System.Collections.Generic.List<string>();
+            var versions = new List<string>();
             var cachePath = Path.Combine(_session.CacheDir, "OptiScaler");
             if (Directory.Exists(cachePath))
             {
@@ -1583,7 +1571,7 @@ namespace OptiscalerClient.Services
         }
 
         /// <summary>Returns the set of custom OptiScaler version names imported by the user.</summary>
-        public System.Collections.Generic.HashSet<string> CustomVersions
+        public HashSet<string> CustomVersions
             => new(_session.Config.CustomOptiScalerVersions, StringComparer.OrdinalIgnoreCase);
 
         /// <summary>True for OptiScaler builds that Setup NR's "Mod + OptiScaler" used to download from
@@ -1649,7 +1637,7 @@ namespace OptiscalerClient.Services
 
         public string GetVersionString()
         {
-            var parts = new System.Collections.Generic.List<string>();
+            var parts = new List<string>();
 
             if (!string.IsNullOrEmpty(OptiScalerVersion))
                 parts.Add($"OptiScaler {OptiScalerVersion}");
@@ -1663,9 +1651,9 @@ namespace OptiscalerClient.Services
             return parts.Count > 0 ? string.Join(" | ", parts) : "Not installed";
         }
 
-        public System.Collections.Generic.List<string> GetDownloadedExtrasVersions()
+        public List<string> GetDownloadedExtrasVersions()
         {
-            var versions = new System.Collections.Generic.List<string>();
+            var versions = new List<string>();
             var cachePath = Path.Combine(_session.CacheDir, "Extras");
             if (Directory.Exists(cachePath))
             {
@@ -1679,9 +1667,9 @@ namespace OptiscalerClient.Services
             return versions.OrderByDescending(v => v).ToList();
         }
 
-        public System.Collections.Generic.List<string> GetDownloadedOptiPatcherVersions()
+        public List<string> GetDownloadedOptiPatcherVersions()
         {
-            var versions = new System.Collections.Generic.List<string>();
+            var versions = new List<string>();
             var cachePath = Path.Combine(_session.CacheDir, "OptiPatcher");
             if (Directory.Exists(cachePath))
             {
@@ -1975,24 +1963,17 @@ namespace OptiscalerClient.Services
                 return cacheDir;
             }
 
-            string? downloadUrl = _dlssEnablerMirrorCache.Releases
-                .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
-                ?.DownloadUrl;
-
-            string? releaseJson = null;
-            if (string.IsNullOrEmpty(downloadUrl))
-            {
-                var resolved = await _source.ResolveReleaseAssetAsync(
-                    _session.Config.DlssEnablerMirror, version, new[] { "v", "" },
-                    ReleaseAssetSelector.Zip, "DlssEnablerMirrorDownload");
-                downloadUrl = resolved.Url;
-                releaseJson = resolved.Json;
-            }
+            var (downloadUrl, releaseJson) = await ResolveDownloadUrlAsync(
+                _dlssEnablerMirrorCache.Releases
+                    .FirstOrDefault(r => string.Equals(r.Version, version, StringComparison.OrdinalIgnoreCase))
+                    ?.DownloadUrl,
+                version, new[] { _session.Config.DlssEnablerMirror },
+                ReleaseAssetSelector.Zip, "DlssEnablerMirrorDownload");
 
             if (string.IsNullOrEmpty(downloadUrl))
                 throw new VersionUnavailableException(version, "No downloadable asset found on the DLSS Enabler mirror.");
 
-            var tempFile = Path.Combine(Path.GetTempPath(), $"DlssEnablerMirror_{Guid.NewGuid()}.zip");
+            var tempFile = CreateTempArchivePath("DlssEnablerMirror");
             var tempExtractDir = Path.Combine(Path.GetTempPath(), "OptiScaler_DlssEnablerMirror_" + Guid.NewGuid().ToString("N"));
             try
             {
@@ -2022,8 +2003,8 @@ namespace OptiscalerClient.Services
             }
             finally
             {
-                try { if (File.Exists(tempFile)) File.Delete(tempFile); } catch { }
-                try { if (Directory.Exists(tempExtractDir)) Directory.Delete(tempExtractDir, true); } catch { }
+                TryDeleteFile(tempFile);
+                TryDeleteDirectory(tempExtractDir);
             }
         }
 

@@ -39,7 +39,7 @@ namespace OptiscalerClient.Views
 
         private string _profileSearchTextView = string.Empty;
 
-        private readonly ProfileManagementService _profileService = new ProfileManagementService();
+        private readonly ProfileManagementService _profileService = AppServices.Profiles;
 
         public bool IsProfileEditorOpen { get; private set; }
 
@@ -359,7 +359,7 @@ namespace OptiscalerClient.Views
                 var eqIdx = line.IndexOf('=');
                 if (eqIdx <= 0) continue;
 
-                var key   = line[..eqIdx].Trim();
+                var key = line[..eqIdx].Trim();
                 var value = line[(eqIdx + 1)..].Trim();
 
                 // Strip inline comments
